@@ -1,3 +1,28 @@
+# Jadzumi v3.5.0 - REX Playback Engine Architecture, Direct Stream (HLS/DASH/MP4), Stream Recovery & HDR Sanitization
+
+A major playback engine evolution integrating the decoupled REX (Robust Execution) playback architecture foundation, bringing native Direct Stream URL playback (HTTP/HTTPS, MP4, MKV, WebM, HLS .m3u8, MPEG-DASH .mpd), live stream recovery, clipboard auto-paste, local offline recent stream history with zero tracking, universal URI scheme resolution, and precision HDR keyword sanitization eliminating false-positive tone mapping on 10-bit SDR content.
+
+### 1. REX Playback Engine Foundation
+- Architectural Decoupling: Integrated `RexPlaybackEngine` as the central media protocol resolver, error recovery classifier, and MediaItem builder.
+- Automatic Protocol & MIME Detection: Automatic classification of media streams across local content (`content://`), local file paths (`file://`), progressive network streams (`.mp4`, `.mkv`, `.webm`, `.ts`, `.avi`, `.mov`), and adaptive bitrate protocols (`.m3u8` HLS and `.mpd` MPEG-DASH).
+- Bulletproof URI Scheme Handling: Fully removed legacy content-scheme-only restrictions in playback preparation, enabling safe playback of file URIs, direct network endpoints, and local storage documents without exceptions.
+
+### 2. Direct Stream URL Playback & Interface
+- Direct Stream Dialog: Introduced a dedicated, reactive matte dialog accessible from the top bar in both PhoneLayout and TabletLayout.
+- Live Detection Badge: Real-time visual protocol detection badge indicating HLS Adaptive, MPEG-DASH, or Direct Video containers upon pasting or typing stream URLs.
+- One-Tap Clipboard Integration: Immediate clipboard stream URL detection and paste action.
+- Local Offline Stream History: Secure, on-device recent streams list with 1-tap replay and item deletion, strictly offline with zero analytics and zero cloud tracking.
+
+### 3. Stream Error Recovery & Resilient Playback
+- Behind Live Window Recovery: Automatic recovery when HLS or DASH live streams fall behind the DVR buffer window (`ERROR_CODE_BEHIND_LIVE_WINDOW`) by seeking to the live edge and resuming playback automatically.
+- Transient Network Error Handling: Explicit diagnostic feedback and retry state handling for network timeouts (`ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT`) and connection drops (`ERROR_CODE_IO_NETWORK_CONNECTION_FAILED`).
+
+### 4. Precision HDR vs 10-Bit SDR Sanitization
+- False-Positive Tone Mapping Elimination: Corrected the keyword heuristic in `isHdrFormat` by strictly requiring genuine HDR and Dolby Vision tags (`hdr`, `hdr10`, `hdr10+`, `dovi`, `dv`, `hlg`), eradicating incorrect classification of standard 10-bit SDR media (e.g. 2160p remuxes, 10-bit SDR anime).
+- Master Brightness Stability: Preserved correct display brightness and color transfer, ensuring SDR videos are rendered untouched without unwanted tone-mapping or brightness surges.
+
+---
+
 # Jadzumi v3.4.8 - Comprehensive UI Fluidity Overhaul, 120 FPS Zero-Copy Scroll & Instantaneous Response
 
 A comprehensive system-wide performance and fluidity optimization release eliminating scroll stutter, input latency, and animation lag across all screens, bypassing GPU offscreen framebuffer allocations, decoupling touch gesture processing from scroll fling physics, eliminating main-thread disk parsing during list rendering, and restoring buttery-smooth 120 FPS high-refresh rate fluidity throughout the app.

@@ -161,6 +161,7 @@ private val destinations = listOf(
     var firstLaunchCardShown by rememberSaveable { mutableStateOf(prefs.getBoolean("pad5_welcome_done", false)) }
 
     var showStorageSheet by remember { mutableStateOf(false) }
+    var showDirectStreamDialog by remember { mutableStateOf(false) }
 
     var route by rememberSaveable { mutableStateOf("Home") }
     var activeLibraryCategory by rememberSaveable { mutableStateOf("Movies") }
@@ -431,6 +432,18 @@ private val destinations = listOf(
                                                             }
 
                                                             Surface(
+                                                                onClick = { showDirectStreamDialog = true },
+                                                                shape = CircleShape,
+                                                                color = MaterialExpressive.subCardBg(effectiveTheme),
+                                                                border = MaterialExpressive.cardBorder(effectiveTheme),
+                                                                modifier = Modifier.size(40.dp)
+                                                            ) {
+                                                                Box(contentAlignment = Alignment.Center) {
+                                                                    Icon(Icons.Rounded.Link, "Direct Stream URL", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                                                                }
+                                                            }
+
+                                                            Surface(
                                                                 onClick = { library.rescan() },
                                                                 enabled = !localState.busy && localState.folders.isNotEmpty(),
                                                                 shape = CircleShape,
@@ -529,6 +542,18 @@ private val destinations = listOf(
                                                                 ) {
                                                                     Box(modifier = Modifier.size(38.dp), contentAlignment = Alignment.Center) {
                                                                         Icon(Icons.Rounded.PieChart, "Storage Cleaner", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                                                                    }
+                                                                }
+
+                                                                Surface(
+                                                                    onClick = { showDirectStreamDialog = true },
+                                                                    shape = CircleShape,
+                                                                    color = MaterialExpressive.subCardBg(effectiveTheme),
+                                                                    border = MaterialExpressive.cardBorder(effectiveTheme),
+                                                                    modifier = Modifier.size(38.dp)
+                                                                ) {
+                                                                    Box(modifier = Modifier.size(38.dp), contentAlignment = Alignment.Center) {
+                                                                        Icon(Icons.Rounded.Link, "Direct Stream URL", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                                                                     }
                                                                 }
 
@@ -729,6 +754,27 @@ private val destinations = listOf(
                         onDismiss = { showStorageSheet = false }
                     )
                 }
+            }
+
+            if (showDirectStreamDialog) {
+                DirectStreamDialog(
+                    theme = effectiveTheme,
+                    onPlayStream = { url, title ->
+                        val streamVideo = LocalVideo(
+                            uri = url,
+                            folder = "Direct Stream",
+                            name = title,
+                            mime = RexPlaybackEngine.detectMimeType(url) ?: "video/*",
+                            bytes = 0L,
+                            modified = System.currentTimeMillis(),
+                            duration = 0L,
+                            width = 1920,
+                            height = 1080
+                        )
+                        playback.open(streamVideo)
+                    },
+                    onDismiss = { showDirectStreamDialog = false }
+                )
             }
 
             CinemaPlayer(playback, reducedMotion, glassIntensity, effectiveTheme)

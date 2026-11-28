@@ -839,16 +839,7 @@ class PlaybackController(application: Application) : AndroidViewModel(applicatio
         val v = video ?: return
         val curPos = p.currentPosition
         val isPlay = p.isPlaying
-        val mediaMetadata = MediaMetadata.Builder()
-            .setTitle(v.title)
-            .setArtist("Jadzumi Cinema Player")
-            .build()
-        val mediaItem = MediaItem.Builder()
-            .setUri(v.uri)
-            .setMediaId(v.identity)
-            .setMediaMetadata(mediaMetadata)
-            .setSubtitleConfigurations(externalSubtitles)
-            .build()
+        val mediaItem = RexPlaybackEngine.createMediaItem(v, externalSubtitles)
         p.setMediaItem(mediaItem)
         p.prepare()
         if (curPos > 0) p.seekTo(curPos)
@@ -1131,10 +1122,8 @@ class PlaybackController(application: Application) : AndroidViewModel(applicatio
         mediaItemAssigned = false
         try {
             val streamUri = v.uri.toUri()
-            val isHttp = streamUri.scheme == "http" || streamUri.scheme == "https"
-            if (!isHttp) {
-                require(streamUri.scheme == "content")
-            }
+            val scheme = streamUri.scheme?.lowercase(Locale.US) ?: ""
+            val isHttp = scheme == "http" || scheme == "https"
             val app = getApplication<Application>()
             val extractorsFactory = DefaultExtractorsFactory()
                 .setConstantBitrateSeekingEnabled(true)
@@ -1325,6 +1314,13 @@ class PlaybackController(application: Application) : AndroidViewModel(applicatio
                         return
                     }
 
+                    if (exception.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
+                        p.seekToDefaultPosition()
+                        p.prepare()
+                        p.play()
+                        return
+                    }
+
                     if (exception.errorCode == PlaybackException.ERROR_CODE_DECODER_INIT_FAILED) {
                         p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
                             .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
@@ -1335,24 +1331,22 @@ class PlaybackController(application: Application) : AndroidViewModel(applicatio
                         return
                     }
 
+                    if (exception.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
+                        exception.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
+                    ) {
+                        error = "Network stream connection failed. Check your internet connection or stream URL."
+                        playing = false; playRequested = false; buffering = false; save()
+                        cancelNotification()
+                        return
+                    }
+
                     error = "Could not play this file (${exception.errorCodeName}). Verify folder access or check if this codec requires fallback."
                     playing = false; playRequested = false; buffering = false; save()
                     cancelNotification()
                 }
             })
 
-            val mediaMetadata = MediaMetadata.Builder()
-                .setTitle(v.title)
-                .setDisplayTitle(v.title)
-                .setArtist("Jadzumi Cinema Player")
-                .build()
-
-            val mediaItem = MediaItem.Builder()
-                .setUri(v.uri)
-                .setMediaId(v.identity)
-                .setMediaMetadata(mediaMetadata)
-                .setSubtitleConfigurations(externalSubtitles)
-                .build()
+            val mediaItem = RexPlaybackEngine.createMediaItem(v, externalSubtitles)
 
             applySavedTrackLanguages(p)
             p.setMediaItem(mediaItem)
@@ -1434,7 +1428,7 @@ class PlaybackController(application: Application) : AndroidViewModel(applicatio
             val nameLower = video?.name?.lowercase(Locale.US) ?: ""
             val is10BitCodec = codecsLower.contains("hvc1.2") || codecsLower.contains("hev1.2") ||
                     codecsLower.contains("vp09.02") || codecsLower.contains("av01.0.10m")
-            val hasHdrKeyword = nameLower.contains("hdr") || nameLower.contains("2160p") || nameLower.contains("remux") || nameLower.contains("uhd")
+            val hasHdrKeyword = RexPlaybackEngine.sanitizeHdrKeywordMatch(nameLower)
             return is10BitCodec && hasHdrKeyword
         }
         val transfer = colorInfo.colorTransfer
