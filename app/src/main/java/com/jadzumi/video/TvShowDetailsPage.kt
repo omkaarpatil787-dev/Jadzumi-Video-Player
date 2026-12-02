@@ -6,7 +6,10 @@ import android.net.Uri
 import android.text.format.Formatter
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -28,6 +31,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -118,11 +122,13 @@ fun TvShowDetailsPage(
     val monetColor = remember(posterUri, posterBitmap) {
         PosterMonetExtractor.getColor(posterUri, posterBitmap)
     }
-    val ctaContainerColor = monetColor ?: (if (isLight) MaterialTheme.colorScheme.primary else LavenderAccent)
+    val rawAccent = monetColor ?: (if (isLight) MaterialTheme.colorScheme.primary else LavenderAccent)
+    val ctaContainerColor = rememberAmbientColor(rawAccent, label = "tvCtaAmbient")
     val ctaContentColor = if (ctaContainerColor.luminance() > 0.5f) Obsidian else Color.White
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val isTablet = maxWidth >= 840.dp
+        val formFactor = rememberFormFactor(maxWidth)
+        val isTablet = formFactor.isTablet || maxWidth >= 840.dp
         val horizontalPad = if (isTablet) 28.dp else 16.dp
         val topPad = if (isTablet) 20.dp else 12.dp
         val scrollState = rememberLazyListState()
@@ -131,7 +137,7 @@ fun TvShowDetailsPage(
         AdaptiveAtmosphericCanvas(theme = theme)
 
         // 2. Dynamic Poster Monet Cinema Glow Layer
-        val auraPrimary = monetColor ?: (if (isLight) MaterialTheme.colorScheme.primary else LavenderAccent)
+        val auraPrimary = ctaContainerColor
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -584,6 +590,7 @@ private fun ShowHeroCard(
                         modifier = Modifier
                             .width(posterWidth)
                             .aspectRatio(2f / 3f)
+                            .sharedPosterElement("poster_series_${series.id}")
                             .clip(RoundedCornerShape(18.dp))
                             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     ) {
@@ -1205,7 +1212,9 @@ internal fun SidecarImage(
     modifier: Modifier
 ) {
     val context = LocalContext.current.applicationContext
+    val motionStyle = LocalMotionStyle.current
     val cached = remember(uri) { uri?.let { SidecarMemory.cache.get(it) } }
+    val wasInitiallyCached = remember(uri) { cached != null }
     var hasLoaded by remember(uri) { mutableStateOf(cached != null || uri == null) }
     val bitmap by produceState<Bitmap?>(initialValue = cached, key1 = uri) {
         if (cached != null) {
@@ -1228,7 +1237,17 @@ internal fun SidecarImage(
     }
 
     if (bitmap != null) {
-        Image(bitmap!!.asImageBitmap(), null, modifier, contentScale = ContentScale.Crop)
+        val alpha by animateFloatAsState(
+            targetValue = 1f,
+            animationSpec = if (wasInitiallyCached || !motionStyle.enabled) snap() else tween(JadzumiMotion.ArtworkCrossfadeMs, easing = JadzumiMotion.StandardEasing),
+            label = "artworkCrossfade"
+        )
+        Image(
+            bitmap!!.asImageBitmap(),
+            null,
+            modifier.graphicsLayer { if (alpha < 1f) this.alpha = alpha },
+            contentScale = ContentScale.Crop
+        )
     } else if (fallbackVideo != null) {
         LocalThumbnail(fallbackVideo, modifier)
     } else if (!hasLoaded) {

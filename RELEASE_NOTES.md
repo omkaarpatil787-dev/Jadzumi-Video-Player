@@ -1,3 +1,30 @@
+# Jadzumi v3.6.0 - Fluidity 2.0 Motion Core, Shared-Element Transitions & Clean Form-Factor Architecture
+
+A comprehensive motion, interaction, and layout architecture release introducing **Jadzumi Fluidity 2.0**, unifying spring physics, shared-element poster transitions, living artwork color diffusion, sliding lavender navigation capsules, and consistent `WindowSizeClass`-aligned form-factor routing between `PhoneLayout` and `TabletLayout`.
+
+### 1. Jadzumi Fluidity 2.0 - Motion Core
+- Unified Motion Token Hierarchy: Standardized durations and interruption-safe springs across touch feedback (`110ms`), button press (`140ms`), sliding selection (`250ms`), screen navigation (`320ms`), artwork crossfade (`380ms`), and theme bloom (`460ms`).
+- System Reduced-Motion Accessibility: Honors both in-app Reduced Motion preferences and Android system `ANIMATOR_DURATION_SCALE`, degrading smoothly to instant `snap()` transitions without motion artifacts.
+- Reactive Touch Motion & Lighting: Upgraded `touchMotion()` with immediate press acknowledgement, snappy spring release, and optional subtle lavender matte press highlight without interfering with scroll flings.
+
+### 2. Fluid Navigation & Shared-Element Poster Transitions
+- SharedTransitionLayout Integration: Wired Jetpack Compose `SharedTransitionLayout` across Library grids and Movie/Series Details screens so posters morph smoothly into their detail hero containers.
+- Tuned Shared-Axis Transitions: Unified tab and category navigation curves using `MotionStyle` damping and stiffness presets (`Subtle`, `Balanced`, `Expressive`).
+
+### 3. Living Artwork & Ambient Diffusion
+- Async Artwork Crossfade: Added smooth fade-in transitions in `SidecarImage` for newly decoded posters while keeping cached bitmaps instantaneous during fast scrolling.
+- Bounded Monet Cache & Ambient Interpolation: Upgraded `PosterMonetExtractor` to a bounded `LruCache` and smoothly interpolated detail screen backdrop tints and CTA colors via `rememberAmbientColor`.
+
+### 4. Sliding Selection Capsules & Playback HUD Fluidity
+- Sliding Mobile Bottom Bar Pill: Added a spring-driven sliding lavender selection capsule and subtle icon scale response in `JadzumiMobileBottomBar`.
+- Animated Category Chips & Segmented Nav: Smooth color and border interpolation on mobile category chips and `MotionStyle`-aware spring physics in `JadzumiSegmentedNavCapsule`.
+- Cinema HUD & Scrub Fluidity: Aligned `CinemaPlayer` gesture capsules, timeline scrub track/thumb expansion, and `PlayPauseMorph` with `JadzumiMotion` tokens while keeping video surface rendering completely untouched.
+
+### 5. Clean Form-Factor Architecture Verification
+- Consistent Phone vs Tablet Routing: Centralized `rememberFormFactor` (`WindowSizeClass` `<600dp` vs `>=600dp`) so phones remain ergonomic even when rotated and tablets/foldables retain panoramic multi-column layouts.
+
+---
+
 # Jadzumi v3.5.0 - REX Playback Engine Architecture, Direct Stream (HLS/DASH/MP4), Stream Recovery & HDR Sanitization
 
 A major playback engine evolution integrating the decoupled REX (Robust Execution) playback architecture foundation, bringing native Direct Stream URL playback (HTTP/HTTPS, MP4, MKV, WebM, HLS .m3u8, MPEG-DASH .mpd), live stream recovery, clipboard auto-paste, local offline recent stream history with zero tracking, universal URI scheme resolution, and precision HDR keyword sanitization eliminating false-positive tone mapping on 10-bit SDR content.

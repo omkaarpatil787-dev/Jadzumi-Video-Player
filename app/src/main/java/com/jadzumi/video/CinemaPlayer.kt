@@ -730,13 +730,22 @@ private fun formatCompactSubtitlePill(track: SubtitleTrackInfo?): String {
                     }
                 }
 
+                val motionStyle = LocalMotionStyle.current
                 val isSeekFwd = seekGestureIsForward
                 val isLeftSide = hudSide == "Brightness" || (hudSide == "Seek" && !isSeekFwd)
                 val hudAlignment = if (isLeftSide) Alignment.CenterStart else Alignment.CenterEnd
-                val hudEnterAnim = fadeIn(tween(200, easing = CubicBezierEasing(0.19f, 1.0f, 0.22f, 1.0f))) +
-                        slideInHorizontally(tween(240, easing = CubicBezierEasing(0.19f, 1.0f, 0.22f, 1.0f))) { if (isLeftSide) -it / 2 else it / 2 }
-                val hudExitAnim = fadeOut(tween(180)) +
-                        slideOutHorizontally(tween(200)) { if (isLeftSide) -it / 3 else it / 3 }
+                val hudEnterAnim = if (!motionStyle.enabled) {
+                    fadeIn(tween(0))
+                } else {
+                    fadeIn(tween(JadzumiMotion.HudRevealDurationMs, easing = JadzumiMotion.FluidSpatialEasing)) +
+                        slideInHorizontally(tween(JadzumiMotion.HudRevealDurationMs, easing = JadzumiMotion.FluidSpatialEasing)) { if (isLeftSide) -it / 2 else it / 2 }
+                }
+                val hudExitAnim = if (!motionStyle.enabled) {
+                    fadeOut(tween(0))
+                } else {
+                    fadeOut(tween(JadzumiMotion.HudHideDurationMs)) +
+                        slideOutHorizontally(tween(JadzumiMotion.HudHideDurationMs)) { if (isLeftSide) -it / 3 else it / 3 }
+                }
 
                 // Non-intrusive Minimal Side-Docked Gesture Pills (Left: Brightness/Rewind, Right: Volume/Forward)
                 AnimatedVisibility(
@@ -1763,8 +1772,8 @@ private fun formatCompactSubtitlePill(track: SubtitleTrackInfo?): String {
 ) {
     val motion = LocalMotionStyle.current
     val haptic = LocalHapticFeedback.current
-    val trackHeight by animateDpAsState(if (isScrubbing) 5.dp else 3.dp, label = "trackHeight")
-    val thumbRadius by animateDpAsState(if (isScrubbing) 8.5.dp else 6.5.dp, label = "thumbRadius")
+    val trackHeight by animateDpAsState(if (isScrubbing) 5.dp else 3.dp, animationSpec = JadzumiMotion.snappySpring(motion), label = "trackHeight")
+    val thumbRadius by animateDpAsState(if (isScrubbing) 8.5.dp else 6.5.dp, animationSpec = JadzumiMotion.snappySpring(motion), label = "thumbRadius")
     val density = LocalDensity.current
     var lastHapticStep by remember { mutableIntStateOf(-1) }
 

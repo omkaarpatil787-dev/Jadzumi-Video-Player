@@ -8,6 +8,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -55,6 +58,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -263,12 +267,11 @@ private val destinations = listOf(
                     }
                 }
                 BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
-                    val configuration = LocalConfiguration.current
-                    val isLandscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-                    val screenWidthDp = configuration.screenWidthDp.dp
                     val contentWidth = maxWidth
-                    val isPhone = (contentWidth < 600.dp || screenWidthDp < 600.dp) && !isLandscape
-                    val isTablet = !isPhone && (contentWidth >= 640.dp || configuration.smallestScreenWidthDp >= 600)
+                    val formFactor = rememberFormFactor(contentWidth)
+                    val isLandscape = formFactor.isLandscape
+                    val isPhone = formFactor.showMobileBottomBar
+                    val isTablet = formFactor.isTablet
                     val topPad = if (contentWidth >= 720.dp && isLandscape) 24.dp else 16.dp
 
                     Box(Modifier.fillMaxSize()) {
@@ -378,7 +381,7 @@ private val destinations = listOf(
                                                     }
                                                 } else {
                                                     // IDLE UNCONGESTED HEADER
-                                                    if (isPhone || contentWidth < 720.dp || !isLandscape) {
+                                                    if (formFactor.useMobileHeader) {
                                                         // Mobile Phone & Portrait Screens: Modern Overhaul Architecture
                                                         // Row 1: Unified Frosted Search Pill + Storage Cleaner & Sync Actions
                                                         Row(
@@ -581,47 +584,51 @@ private val destinations = listOf(
                                         }
                                     }
 
-                                    AnimatedContent(
-                                        targetState = selectedId ?: route,
-                                        transitionSpec = {
-                                            if (!motionStyle.enabled) {
-                                                fadeIn(animationSpec = tween(0)) togetherWith fadeOut(animationSpec = tween(0))
-                                            } else {
-                                                val mainTabs = setOf("Home", "Library", "Movies", "Videos", "TV Shows", "Folders", "Settings", "Playlists")
-                                                val isTargetDetails = targetState !in mainTabs
-                                                val isInitialDetails = initialState !in mainTabs
+                                    @OptIn(ExperimentalSharedTransitionApi::class)
+                                    SharedTransitionLayout(modifier = Modifier.weight(1f).elasticEdge()) {
+                                        CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+                                            AnimatedContent(
+                                                targetState = selectedId ?: route,
+                                                transitionSpec = {
+                                                    if (!motionStyle.enabled) {
+                                                        fadeIn(animationSpec = tween(0)) togetherWith fadeOut(animationSpec = tween(0))
+                                                    } else {
+                                                        val mainTabs = setOf("Home", "Library", "Movies", "Videos", "TV Shows", "Folders", "Settings", "Playlists")
+                                                        val isTargetDetails = targetState !in mainTabs
+                                                        val isInitialDetails = initialState !in mainTabs
 
-                                                val morphCurve = CubicBezierEasing(0.19f, 1.0f, 0.22f, 1.0f)
-                                                if (!isInitialDetails && isTargetDetails) {
-                                                    // Snappy, high-fluidity 280ms shared-element spring entrance into Details
-                                                    (fadeIn(animationSpec = tween(280, easing = morphCurve)) +
-                                                            scaleIn(initialScale = 0.95f, animationSpec = tween(280, easing = morphCurve)))
-                                                        .togetherWith(
-                                                            fadeOut(animationSpec = tween(200, easing = FastOutLinearInEasing)) +
-                                                                    scaleOut(targetScale = 0.98f, animationSpec = tween(200, easing = FastOutLinearInEasing))
-                                                        )
-                                                } else if (isInitialDetails && !isTargetDetails) {
-                                                    // Snappy 260ms shared-element collapse back to Library
-                                                    (fadeIn(animationSpec = tween(260, easing = morphCurve)) +
-                                                            scaleIn(initialScale = 0.98f, animationSpec = tween(260, easing = morphCurve)))
-                                                        .togetherWith(
-                                                            fadeOut(animationSpec = tween(240, easing = morphCurve)) +
-                                                                    scaleOut(targetScale = 0.95f, animationSpec = tween(240, easing = morphCurve))
-                                                        )
-                                                } else {
-                                                    // Navigating between tabs: silky smooth shared-axis animated crossfade (like iOS / ColorOS)
-                                                    val tabOrder = listOf("Home", "Library", "Movies", "TV Shows", "Videos", "Folders", "Settings", "Playlists")
-                                                    val initialIndex = tabOrder.indexOf(initialState)
-                                                    val targetIndex = tabOrder.indexOf(targetState)
-                                                    val isForward = if (initialIndex != -1 && targetIndex != -1) targetIndex > initialIndex else true
-                                                    sharedAxisTransition(isForward = isForward, dampingRatio = motionStyle.damping)
-                                                }
-                                            }
-                                        },
-                                        modifier = Modifier.weight(1f).elasticEdge(),
-                                        contentKey = { it },
-                                        label = "screen"
-                                    ) { current ->
+                                                        val morphCurve = JadzumiMotion.FluidSpatialEasing
+                                                        if (!isInitialDetails && isTargetDetails) {
+                                                            // Snappy, high-fluidity shared-element spring entrance into Details
+                                                            (fadeIn(animationSpec = tween(JadzumiMotion.ScreenNavDurationMs, easing = morphCurve)) +
+                                                                    scaleIn(initialScale = 0.95f, animationSpec = tween(JadzumiMotion.ScreenNavDurationMs, easing = morphCurve)))
+                                                                .togetherWith(
+                                                                    fadeOut(animationSpec = tween(200, easing = FastOutLinearInEasing)) +
+                                                                            scaleOut(targetScale = 0.98f, animationSpec = tween(200, easing = FastOutLinearInEasing))
+                                                                )
+                                                        } else if (isInitialDetails && !isTargetDetails) {
+                                                            // Snappy shared-element collapse back to Library
+                                                            (fadeIn(animationSpec = tween(280, easing = morphCurve)) +
+                                                                    scaleIn(initialScale = 0.98f, animationSpec = tween(280, easing = morphCurve)))
+                                                                .togetherWith(
+                                                                    fadeOut(animationSpec = tween(240, easing = morphCurve)) +
+                                                                            scaleOut(targetScale = 0.95f, animationSpec = tween(240, easing = morphCurve))
+                                                                )
+                                                        } else {
+                                                            // Navigating between tabs: silky smooth shared-axis animated crossfade
+                                                            val tabOrder = listOf("Home", "Library", "Movies", "TV Shows", "Videos", "Folders", "Settings", "Playlists")
+                                                            val initialIndex = tabOrder.indexOf(initialState)
+                                                            val targetIndex = tabOrder.indexOf(targetState)
+                                                            val isForward = if (initialIndex != -1 && targetIndex != -1) targetIndex > initialIndex else true
+                                                            sharedAxisTransition(isForward = isForward, dampingRatio = motionStyle.damping, stiffness = motionStyle.stiffness)
+                                                        }
+                                                    }
+                                                },
+                                                modifier = Modifier.fillMaxSize(),
+                                                contentKey = { it },
+                                                label = "screen"
+                                            ) { current ->
+                                                CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
                                         val video = previewVideos.find { it.id == current }
                                         val localVideo = localState.videos.find { it.uri == current }
                                         if (current?.startsWith("series:") == true) {
@@ -694,6 +701,9 @@ private val destinations = listOf(
                                                 }
                                             } else {
                                                 EmptyPage(Icons.Rounded.PlayCircle, "Your cinema is ready", "Choose an imported video from your library, then tap Play.")
+                                            }
+                                        }
+                                                }
                                             }
                                         }
                                     }
@@ -1004,6 +1014,8 @@ fun JadzumiCategoryChipsRow(
         listOf("Movies", "Series", "Anime", "Clips", "Folders")
     }
 
+    val motionStyle = LocalMotionStyle.current
+
     LazyRow(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1019,7 +1031,7 @@ fun JadzumiCategoryChipsRow(
                 else -> selectedCategory == category
             }
 
-            val chipBg = when {
+            val targetBg = when {
                 isSelected -> when {
                     isAmoled -> LavenderAccent
                     isLight -> Color(0xFF6750A4)
@@ -1030,25 +1042,41 @@ fun JadzumiCategoryChipsRow(
                 else -> Color(0xFF1E1A29).copy(alpha = 0.85f)
             }
 
-            val chipBorder = when {
+            val targetBorder = when {
                 isSelected -> Color.Transparent
                 isAmoled -> Color.White.copy(alpha = 0.12f)
                 isLight -> Color(0x286750A4)
                 else -> Color.White.copy(alpha = 0.08f)
             }
 
-            val textColor = when {
+            val targetTextColor = when {
                 isSelected -> if (isLight || !isAmoled) Obsidian else Color.White
                 isLight -> Color(0xFF49454F)
                 else -> Color(0xFFCAC4D0)
             }
+
+            val chipBg by animateColorAsState(
+                targetValue = targetBg,
+                animationSpec = JadzumiMotion.motionTween(JadzumiMotion.SlidingSelectionMs, JadzumiMotion.StandardEasing, motionStyle),
+                label = "chipBg"
+            )
+            val chipBorder by animateColorAsState(
+                targetValue = targetBorder,
+                animationSpec = JadzumiMotion.motionTween(JadzumiMotion.SlidingSelectionMs, JadzumiMotion.StandardEasing, motionStyle),
+                label = "chipBorder"
+            )
+            val textColor by animateColorAsState(
+                targetValue = targetTextColor,
+                animationSpec = JadzumiMotion.motionTween(JadzumiMotion.SlidingSelectionMs, JadzumiMotion.StandardEasing, motionStyle),
+                label = "chipText"
+            )
 
             Surface(
                 onClick = { onCategorySelected(category) },
                 shape = RoundedCornerShape(999.dp),
                 color = chipBg,
                 border = BorderStroke(0.75.dp, chipBorder),
-                modifier = Modifier.height(34.dp)
+                modifier = Modifier.height(34.dp).touchMotion(0.95f)
             ) {
                 Box(
                     modifier = Modifier
@@ -1100,6 +1128,24 @@ fun JadzumiMobileBottomBar(
         )
     }
 
+    val motionStyle = LocalMotionStyle.current
+    val selectedIndex = when {
+        currentRoute == "Settings" -> 3
+        currentRoute == "Folders" -> 2
+        currentCategory == "Series" || currentCategory == "TV Shows" -> 1
+        else -> 0
+    }
+    val slidingIndex by animateFloatAsState(
+        targetValue = selectedIndex.toFloat(),
+        animationSpec = JadzumiMotion.snappySpring(motionStyle),
+        label = "bottomBarPillSlide"
+    )
+    val activePillBg = when {
+        isAmoled -> LavenderAccent.copy(alpha = 0.22f)
+        isLight -> Color(0xFFE8DEF8)
+        else -> LavenderAccent.copy(alpha = 0.18f)
+    }
+
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -1109,73 +1155,92 @@ fun JadzumiMobileBottomBar(
         border = BorderStroke(0.75.dp, barBorder),
         shadowElevation = if (isLight) 6.dp else 0.dp
     ) {
-        Row(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(60.dp)
-                .padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceAround
+                .padding(horizontal = 8.dp)
         ) {
-            destinations.forEach { (label, icon) ->
-                val isSelected = when (label) {
-                    "Movies" -> currentRoute != "Settings" && currentRoute != "Folders" && (currentCategory == "Movies" || currentCategory.isEmpty())
-                    "Series" -> currentRoute != "Settings" && currentRoute != "Folders" && (currentCategory == "Series" || currentCategory == "TV Shows")
-                    "Folders" -> currentRoute == "Folders"
-                    "Settings" -> currentRoute == "Settings"
-                    else -> false
-                }
+            val slotWidth = maxWidth / destinations.size
+            val pillWidth = 52.dp
+            val pillOffsetX = slotWidth * slidingIndex + (slotWidth - pillWidth) / 2f
 
-                val activePillBg = when {
-                    isAmoled -> LavenderAccent.copy(alpha = 0.22f)
-                    isLight -> Color(0xFFE8DEF8)
-                    else -> LavenderAccent.copy(alpha = 0.18f)
-                }
+            // Sliding lavender selection capsule behind the active icon
+            Box(
+                modifier = Modifier
+                    .padding(top = 8.dp)
+                    .offset(x = pillOffsetX)
+                    .width(pillWidth)
+                    .height(28.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(activePillBg)
+            )
 
-                val activeColor = if (isLight) Color(0xFF6750A4) else LavenderAccent
-                val inactiveColor = if (isLight) Color(0xFF79747E) else Color(0xFF938F99)
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                destinations.forEachIndexed { index, (label, icon) ->
+                    val isSelected = index == selectedIndex
+                    val activeColor = if (isLight) Color(0xFF6750A4) else LavenderAccent
+                    val inactiveColor = if (isLight) Color(0xFF79747E) else Color(0xFF938F99)
+                    val iconTint by animateColorAsState(
+                        targetValue = if (isSelected) activeColor else inactiveColor,
+                        animationSpec = JadzumiMotion.motionTween(JadzumiMotion.SlidingSelectionMs, JadzumiMotion.StandardEasing, motionStyle),
+                        label = "navIconTint"
+                    )
+                    val iconScale by animateFloatAsState(
+                        targetValue = if (isSelected) 1.08f else 1.0f,
+                        animationSpec = JadzumiMotion.snappySpring(motionStyle),
+                        label = "navIconScale"
+                    )
 
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) {
-                            when (label) {
-                                "Movies" -> onNavigate("Home", "Movies")
-                                "Series" -> onNavigate("Home", "Series")
-                                "Folders" -> onNavigate("Folders", null)
-                                "Settings" -> onNavigate("Settings", null)
-                            }
-                        },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Box(
+                    Column(
                         modifier = Modifier
-                            .height(28.dp)
-                            .width(52.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(if (isSelected) activePillBg else Color.Transparent),
-                        contentAlignment = Alignment.Center
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .touchMotion(0.95f)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) {
+                                when (label) {
+                                    "Movies" -> onNavigate("Home", "Movies")
+                                    "Series" -> onNavigate("Home", "Series")
+                                    "Folders" -> onNavigate("Folders", null)
+                                    "Settings" -> onNavigate("Settings", null)
+                                }
+                            },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = label,
-                            tint = if (isSelected) activeColor else inactiveColor,
-                            modifier = Modifier.size(19.dp)
+                        Box(
+                            modifier = Modifier
+                                .height(28.dp)
+                                .width(52.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = label,
+                                tint = iconTint,
+                                modifier = Modifier
+                                    .size(19.dp)
+                                    .graphicsLayer {
+                                        scaleX = iconScale
+                                        scaleY = iconScale
+                                    }
+                            )
+                        }
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontSize = 10.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = iconTint
                         )
                     }
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontSize = 10.sp,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (isSelected) activeColor else inactiveColor
-                    )
                 }
             }
         }
@@ -1191,9 +1256,10 @@ fun JadzumiSegmentedNavCapsule(
     val theme = LocalThemeName.current
     val isLight = theme == "Light"
     val isSettings = currentRoute == "Settings"
+    val motionStyle = LocalMotionStyle.current
     val sliderProgress by animateFloatAsState(
         targetValue = if (isSettings) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.85f, stiffness = 350f),
+        animationSpec = JadzumiMotion.snappySpring(motionStyle),
         label = "capsuleSliderProgress"
     )
 

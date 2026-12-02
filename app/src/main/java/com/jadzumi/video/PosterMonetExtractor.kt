@@ -1,6 +1,7 @@
 package com.jadzumi.video
 
 import android.graphics.Bitmap
+import android.util.LruCache
 import androidx.compose.ui.graphics.Color
 import kotlin.math.abs
 
@@ -9,23 +10,25 @@ import kotlin.math.abs
  * Deterministically samples the movie poster bitmap and extracts the dominant vibrant chromatic accent.
  */
 object PosterMonetExtractor {
-    private val colorCache = mutableMapOf<String, Color>()
+    private val colorCache = LruCache<String, Color>(128)
 
     fun getColor(uri: String?, bitmap: Bitmap?): Color? {
         if (uri == null) return null
-        synchronized(colorCache) {
-            colorCache[uri]?.let { return it }
-        }
+        colorCache.get(uri)?.let { return it }
         if (bitmap != null) {
             val extracted = extractDominantPosterColor(bitmap)
             if (extracted != null) {
-                synchronized(colorCache) {
-                    colorCache[uri] = extracted
-                }
+                colorCache.put(uri, extracted)
                 return extracted
             }
         }
         return null
+    }
+
+    /** Returns a soft matte-diffused ambient tint derived from the poster's dominant color. */
+    fun diffuseColor(accent: Color, isLight: Boolean, intensity: Float = 1f): Color {
+        val baseAlpha = if (isLight) 0.14f else 0.20f
+        return accent.copy(alpha = (baseAlpha * intensity).coerceIn(0f, 0.35f))
     }
 
     /**

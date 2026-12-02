@@ -2,7 +2,14 @@ package com.jadzumi.video
 
 import android.animation.ValueAnimator
 import android.content.SharedPreferences
+import android.content.res.Configuration
+import android.provider.Settings
+import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -29,9 +36,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.*
 import androidx.compose.ui.input.nestedscroll.*
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -39,25 +49,35 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Jadzumi Living Motion Specification Tokens */
+/** Jadzumi Fluidity 2.0 — Motion Core Specification Tokens */
 object JadzumiMotion {
     val StandardEasing = CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f)
     val EmphasizedEntranceEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f)
     val ExitEasing = CubicBezierEasing(0.4f, 0.0f, 1.0f, 1.0f)
     val PhysicalGeometryEasing = EmphasizedEntranceEasing
+    val FluidSpatialEasing = CubicBezierEasing(0.19f, 1.0f, 0.22f, 1.0f)
 
-    const val ButtonPressDurationMs = 120
-    const val TouchFeedbackDurationMs = 120
+    // Core Fluidity 2.0 duration hierarchy
+    const val TouchFeedbackDurationMs = 110
+    const val ButtonPressDurationMs = 140
+    const val CardInteractionMs = 200
+    const val SlidingSelectionMs = 250
+    const val ScreenNavDurationMs = 320
+    const val ArtworkCrossfadeMs = 380
+    const val ThemeBloomDurationMs = 460
+    const val ContentExpansionMs = 380
+
+    // Specialized component durations
     const val PlayPauseMorphDurationMs = 220
-    const val TabNavDurationMs = 380
+    const val TabNavDurationMs = 320
     const val FilterSelectDurationMs = 240
     const val PanelDurationMs = 280
-    const val ContainerExpansionMs = 340
-    const val PosterMorphDurationMs = 480
-    const val PlayerDismissDurationMs = 420
-    const val EpisodeExpansionMs = 300
+    const val ContainerExpansionMs = 380
+    const val PosterMorphDurationMs = 420
+    const val PlayerDismissDurationMs = 380
+    const val EpisodeExpansionMs = 320
     const val InspectorRevealMs = 320
-    const val AmbientBlendDurationMs = 550
+    const val AmbientBlendDurationMs = 460
     const val HudRevealDurationMs = 220
     const val HudHideDurationMs = 180
     const val IconMorphDurationMs = 200
@@ -69,29 +89,57 @@ object JadzumiMotion {
             else -> spring(dampingRatio = 0.85f, stiffness = 400f) // Balanced (Default)
         }
     }
+
+    internal fun <T> fluidSpring(style: MotionStyle): FiniteAnimationSpec<T> =
+        if (!style.enabled) snap() else springForPreset(style.preset)
+
+    internal fun <T> snappySpring(style: MotionStyle): FiniteAnimationSpec<T> {
+        if (!style.enabled) return snap()
+        return when (style.preset) {
+            "Subtle" -> spring(dampingRatio = 1.00f, stiffness = 750f)
+            "Expressive" -> spring(dampingRatio = 0.74f, stiffness = 440f)
+            else -> spring(dampingRatio = 0.84f, stiffness = 540f)
+        }
+    }
+
+    internal fun <T> gentleSpring(style: MotionStyle): FiniteAnimationSpec<T> {
+        if (!style.enabled) return snap()
+        return when (style.preset) {
+            "Subtle" -> spring(dampingRatio = 1.00f, stiffness = 480f)
+            "Expressive" -> spring(dampingRatio = 0.76f, stiffness = 260f)
+            else -> spring(dampingRatio = 0.88f, stiffness = 340f)
+        }
+    }
+
+    internal fun <T> motionTween(
+        durationMs: Int,
+        easing: Easing = StandardEasing,
+        style: MotionStyle
+    ): FiniteAnimationSpec<T> =
+        if (!style.enabled) snap() else tween(durationMillis = durationMs, easing = easing)
 }
 
 /**
  * Shared-Axis X Spring Motion Specification
- * Delivers silky 6% horizontal displacement with low-stiffness spring and cubic bezier crossfade.
- * Used universally across Home <-> Settings, Library Categories, Details Subtabs, and TV Seasons.
+ * Delivers silky 6% horizontal displacement with interruption-safe spring and cubic bezier crossfade.
  */
 fun sharedAxisTransition(
     isForward: Boolean,
     dampingRatio: Float = 0.85f,
-    offsetFraction: Float = 0.06f
+    offsetFraction: Float = 0.06f,
+    stiffness: Float = 380f
 ): ContentTransform {
-    val entranceEasing = CubicBezierEasing(0.22f, 1.0f, 0.36f, 1.0f)
+    val entranceEasing = JadzumiMotion.FluidSpatialEasing
     val exitEasing = FastOutLinearInEasing
-    val springSpec = spring<IntOffset>(dampingRatio = dampingRatio, stiffness = Spring.StiffnessLow)
+    val springSpec = spring<IntOffset>(dampingRatio = dampingRatio, stiffness = stiffness)
 
     return (slideInHorizontally(animationSpec = springSpec) { fullWidth ->
         if (isForward) (fullWidth * offsetFraction).toInt() else (-fullWidth * offsetFraction).toInt()
-    } + fadeIn(animationSpec = tween(360, easing = entranceEasing)))
+    } + fadeIn(animationSpec = tween(JadzumiMotion.ScreenNavDurationMs, easing = entranceEasing)))
         .togetherWith(
             slideOutHorizontally(animationSpec = springSpec) { fullWidth ->
                 if (isForward) (-fullWidth * offsetFraction).toInt() else (fullWidth * offsetFraction).toInt()
-            } + fadeOut(animationSpec = tween(240, easing = exitEasing))
+            } + fadeOut(animationSpec = tween(220, easing = exitEasing))
         )
 }
 
@@ -114,6 +162,47 @@ internal data class MotionStyle(
 }
 internal val LocalMotionStyle = staticCompositionLocalOf { MotionStyle() }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
+internal val LocalSharedTransitionScope = staticCompositionLocalOf<SharedTransitionScope?> { null }
+internal val LocalAnimatedVisibilityScope = staticCompositionLocalOf<AnimatedVisibilityScope?> { null }
+
+/**
+ * Clean Form-Factor Architecture (PhoneLayout vs TabletLayout)
+ * Aligned with WindowSizeClass (<600dp vs >=600dp) so phones stay ergonomic even in landscape,
+ * and tablets/unfolded foldables keep panoramic multi-column layouts.
+ */
+internal data class JadzumiFormFactor(
+    val isPhoneDevice: Boolean,
+    val isLandscape: Boolean,
+    val isTablet: Boolean,
+    val isCompactWidth: Boolean,
+    val showMobileBottomBar: Boolean,
+    val useMobileHeader: Boolean,
+    val contentWidth: Dp
+)
+
+@Composable
+internal fun rememberFormFactor(contentWidth: Dp): JadzumiFormFactor {
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val isPhoneDevice = configuration.smallestScreenWidthDp < 600
+    val isCompactWidth = contentWidth < 600.dp || configuration.screenWidthDp.dp < 600.dp
+    val isTablet = !isPhoneDevice && (contentWidth >= 600.dp || configuration.smallestScreenWidthDp >= 600)
+    val showMobileBottomBar = isPhoneDevice && !isLandscape
+    val useMobileHeader = isPhoneDevice || contentWidth < 720.dp || !isLandscape
+    return remember(isPhoneDevice, isLandscape, isTablet, isCompactWidth, showMobileBottomBar, useMobileHeader, contentWidth) {
+        JadzumiFormFactor(
+            isPhoneDevice = isPhoneDevice,
+            isLandscape = isLandscape,
+            isTablet = isTablet,
+            isCompactWidth = isCompactWidth,
+            showMobileBottomBar = showMobileBottomBar,
+            useMobileHeader = useMobileHeader,
+            contentWidth = contentWidth
+        )
+    }
+}
+
 @Composable internal fun rememberMotionStyle(reduced: Boolean, lively: Boolean): MotionStyle {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("appearance", 0) }
@@ -125,8 +214,11 @@ internal val LocalMotionStyle = staticCompositionLocalOf { MotionStyle() }
     }
     return remember(revision, reduced, lively) {
         val motionPreset = prefs.getString("motionPreset", "Balanced") ?: "Balanced"
+        val animatorScale = runCatching {
+            Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        }.getOrDefault(1f)
         MotionStyle(
-            enabled = !reduced && lively && ValueAnimator.areAnimatorsEnabled(),
+            enabled = !reduced && lively && ValueAnimator.areAnimatorsEnabled() && animatorScale > 0f,
             preset = motionPreset,
             light = prefs.getBoolean("touchLight", true)
         )
@@ -134,19 +226,24 @@ internal val LocalMotionStyle = staticCompositionLocalOf { MotionStyle() }
 }
 
 /** Observes touch press smoothly without hijacking or fighting scroll gestures. */
-internal fun Modifier.touchMotion(): Modifier = composed {
+internal fun Modifier.touchMotion(pressedScale: Float = 0.965f): Modifier = composed {
     val style = LocalMotionStyle.current
     if (!style.enabled) return@composed this
     var pressed by remember { mutableStateOf(false) }
 
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.965f else 1.0f,
+        targetValue = if (pressed) pressedScale else 1.0f,
         animationSpec = if (pressed) {
-            tween(durationMillis = JadzumiMotion.ButtonPressDurationMs, easing = JadzumiMotion.StandardEasing)
+            tween(durationMillis = JadzumiMotion.TouchFeedbackDurationMs, easing = JadzumiMotion.StandardEasing)
         } else {
-            spring(dampingRatio = 0.80f, stiffness = 650f)
+            JadzumiMotion.snappySpring(style)
         },
         label = "touch feedback scale"
+    )
+    val highlightAlpha by animateFloatAsState(
+        targetValue = if (pressed && style.light) 0.08f else 0f,
+        animationSpec = tween(durationMillis = JadzumiMotion.TouchFeedbackDurationMs),
+        label = "touch highlight alpha"
     )
 
     this.pointerInput(Unit) {
@@ -162,7 +259,55 @@ internal fun Modifier.touchMotion(): Modifier = composed {
             scaleX = scale
             scaleY = scale
         }
+    }.drawWithContent {
+        drawContent()
+        if (highlightAlpha > 0.001f) {
+            drawRect(Color(0xFFB79AF7).copy(alpha = highlightAlpha))
+        }
     }
+}
+
+/** Smooth container size transition for expandable inspector, details, and adaptive reflow panels. */
+internal fun Modifier.adaptiveContainerMotion(): Modifier = composed {
+    val style = LocalMotionStyle.current
+    if (!style.enabled) return@composed this
+    this.animateContentSize(
+        animationSpec = JadzumiMotion.gentleSpring<IntSize>(style)
+    )
+}
+
+/** Shared poster element modifier that gracefully no-ops when reduced motion is active. */
+@OptIn(ExperimentalSharedTransitionApi::class)
+internal fun Modifier.sharedPosterElement(key: String): Modifier = composed {
+    val style = LocalMotionStyle.current
+    val sharedScope = LocalSharedTransitionScope.current
+    val animScope = LocalAnimatedVisibilityScope.current
+    if (!style.enabled || sharedScope == null || animScope == null) {
+        this
+    } else {
+        with(sharedScope) {
+            this@composed.sharedElement(
+                sharedContentState = rememberSharedContentState(key = key),
+                animatedVisibilityScope = animScope,
+                boundsTransform = { _, _ -> JadzumiMotion.fluidSpring(style) }
+            )
+        }
+    }
+}
+
+@Composable
+internal fun rememberAmbientColor(
+    targetColor: Color,
+    durationMs: Int = JadzumiMotion.ArtworkCrossfadeMs,
+    label: String = "ambientColor"
+): Color {
+    val style = LocalMotionStyle.current
+    val animated by animateColorAsState(
+        targetValue = targetColor,
+        animationSpec = JadzumiMotion.motionTween(durationMs, JadzumiMotion.StandardEasing, style),
+        label = label
+    )
+    return animated
 }
 
 /** Delegated cleanly to Android native high-refresh rate edge overscroll physics. */

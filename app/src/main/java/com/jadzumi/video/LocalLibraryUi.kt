@@ -1121,10 +1121,10 @@ fun isCameraOrPersonalClip(video: LocalVideo): Boolean {
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val configuration = LocalConfiguration.current
-        val isLandscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        val formFactor = rememberFormFactor(maxWidth)
+        val isLandscape = formFactor.isLandscape
         val screenMaxWidth = maxWidth
-        val isPhone = (maxWidth < 600.dp || configuration.screenWidthDp < 600) && !isLandscape
+        val isPhone = formFactor.showMobileBottomBar
         val pad = if (screenMaxWidth >= 720.dp && isLandscape) 28.dp else 16.dp
         val bottomPad = if (isPhone) 88.dp else 28.dp
 
@@ -1141,7 +1141,7 @@ fun isCameraOrPersonalClip(video: LocalVideo): Boolean {
                         val initialIndex = tabOrder.indexOf(initialState)
                         val targetIndex = tabOrder.indexOf(targetState)
                         val isForward = if (initialIndex != -1 && targetIndex != -1) targetIndex > initialIndex else true
-                        sharedAxisTransition(isForward = isForward, dampingRatio = motionStyle.damping)
+                        sharedAxisTransition(isForward = isForward, dampingRatio = motionStyle.damping, stiffness = motionStyle.stiffness)
                     }
                 },
                 modifier = Modifier
@@ -3106,6 +3106,7 @@ fun MovieSummaryCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(targetAspect)
+                    .sharedPosterElement("poster_movie_${video.uri}")
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             ) {
                 SidecarImage(
@@ -3399,6 +3400,7 @@ fun TvSeriesSummaryCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(targetAspect)
+                    .sharedPosterElement("poster_series_${series.id}")
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             ) {
                 val firstEp = series.seasons.values.firstOrNull()?.firstOrNull()

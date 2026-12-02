@@ -117,11 +117,13 @@ fun MovieDetailsPage(
     val monetColor = remember(posterUri, posterBitmap) {
         PosterMonetExtractor.getColor(posterUri, posterBitmap)
     }
-    val ctaContainerColor = monetColor ?: (if (isLight) MaterialTheme.colorScheme.primary else LavenderAccent)
+    val rawAccent = monetColor ?: (if (isLight) MaterialTheme.colorScheme.primary else LavenderAccent)
+    val ctaContainerColor = rememberAmbientColor(rawAccent, label = "movieCtaAmbient")
     val ctaContentColor = if (ctaContainerColor.luminance() > 0.5f) Obsidian else Color.White
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val isTablet = maxWidth >= 840.dp
+        val formFactor = rememberFormFactor(maxWidth)
+        val isTablet = formFactor.isTablet || maxWidth >= 840.dp
         val horizontalPad = if (isTablet) 28.dp else 16.dp
         val topPad = if (isTablet) 20.dp else 12.dp
         val scrollState = rememberLazyListState()
@@ -130,7 +132,7 @@ fun MovieDetailsPage(
         AdaptiveAtmosphericCanvas(theme = theme)
 
         // 2. Dynamic Poster Monet Cinema Glow Layer (Tinted from film artwork)
-        val auraPrimary = monetColor ?: (if (isLight) MaterialTheme.colorScheme.primary else LavenderAccent)
+        val auraPrimary = ctaContainerColor
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -254,6 +256,7 @@ fun MovieDetailsPage(
                                     modifier = Modifier
                                         .width(posterWidth)
                                         .aspectRatio(2f / 3f)
+                                        .sharedPosterElement("poster_movie_${video.uri}")
                                         .clip(RoundedCornerShape(18.dp))
                                         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                                         .clickable { showFixMatch = true }
