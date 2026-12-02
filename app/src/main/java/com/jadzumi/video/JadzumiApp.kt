@@ -240,9 +240,9 @@ private val destinations = listOf(
     MaterialTheme(
         colorScheme = colors,
         shapes = Shapes(
-            small = RoundedCornerShape((cornerRadiusDp / 2).coerceAtLeast(0.dp)),
-            medium = RoundedCornerShape(cornerRadiusDp),
-            large = RoundedCornerShape((cornerRadiusDp + 4.dp).coerceAtLeast(0.dp))
+            small = SquircleShape((cornerRadiusDp / 2).coerceAtLeast(4.dp)),
+            medium = SquircleShape(cornerRadiusDp),
+            large = SquircleShape((cornerRadiusDp + 4.dp).coerceAtLeast(8.dp))
         )
     ) {
         CompositionLocalProvider(

@@ -591,7 +591,7 @@ private fun ShowHeroCard(
                             .width(posterWidth)
                             .aspectRatio(2f / 3f)
                             .sharedPosterElement("poster_series_${series.id}")
-                            .clip(RoundedCornerShape(18.dp))
+                            .clip(SquircleShape(18.dp))
                             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     ) {
                         SidecarImage(
@@ -1239,7 +1239,7 @@ internal fun SidecarImage(
     if (bitmap != null) {
         val alpha by animateFloatAsState(
             targetValue = 1f,
-            animationSpec = if (wasInitiallyCached || !motionStyle.enabled) snap() else tween(JadzumiMotion.ArtworkCrossfadeMs, easing = JadzumiMotion.StandardEasing),
+            animationSpec = if (wasInitiallyCached || !motionStyle.enabled) snap() else tween(JadzumiMotion.ArtworkCrossfadeMs, easing = JadzumiMotion.G2SmoothEasing),
             label = "artworkCrossfade"
         )
         Image(

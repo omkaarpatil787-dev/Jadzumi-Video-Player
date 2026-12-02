@@ -257,7 +257,7 @@ fun MovieDetailsPage(
                                         .width(posterWidth)
                                         .aspectRatio(2f / 3f)
                                         .sharedPosterElement("poster_movie_${video.uri}")
-                                        .clip(RoundedCornerShape(18.dp))
+                                        .clip(SquircleShape(18.dp))
                                         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                                         .clickable { showFixMatch = true }
                                 ) {

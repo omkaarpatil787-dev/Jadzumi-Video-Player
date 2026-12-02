@@ -3086,7 +3086,7 @@ fun MovieSummaryCard(
         modifier = Modifier
             .fillMaxWidth()
             .touchMotion(),
-        shape = RoundedCornerShape(cardRadius),
+        shape = SquircleShape(cardRadius),
         color = SpatialGlass.cardBg(theme),
         border = SpatialGlass.cardBorder(theme, 0.75.dp),
         shadowElevation = MaterialExpressive.cardElevation(theme)
@@ -3378,7 +3378,7 @@ fun TvSeriesSummaryCard(
         modifier = Modifier
             .fillMaxWidth()
             .touchMotion(),
-        shape = RoundedCornerShape(cardRadius),
+        shape = SquircleShape(cardRadius),
         color = SpatialGlass.cardBg(theme),
         border = SpatialGlass.cardBorder(theme, 0.75.dp),
         shadowElevation = MaterialExpressive.cardElevation(theme)

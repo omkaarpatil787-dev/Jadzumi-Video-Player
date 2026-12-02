@@ -1,6 +1,8 @@
 package com.jadzumi.video
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -8,7 +10,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,11 +22,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 
 /**
  * In-App Docked Mini Player (YouTube / Spotify Style).
@@ -42,11 +47,24 @@ fun DockedMiniPlayer(
     if (!playback.isDocked) return
 
     val isLight = theme == "Light"
-    val cardBg = if (isLight) Color(0xF2FFFFFF) else Color(0xEB131E2E)
-    val cardBorder = if (isLight) Color(0x330061A4) else Color(0x4082B1FF)
-    val textColor = if (isLight) Color(0xFF0F1E2E) else Color.White
-    val subtextColor = if (isLight) Color(0xFF556980) else Color(0xFF94A3B8)
-    val accentColor = if (isLight) Color(0xFF0061A4) else Color(0xFF82B1FF)
+    val isAmoled = theme == "AMOLED"
+    val motionStyle = LocalMotionStyle.current
+    val scope = rememberCoroutineScope()
+    val dragOffsetY = remember { Animatable(0f) }
+
+    val cardBg = when {
+        isAmoled -> Color(0xF00B0B10)
+        isLight -> Color(0xF5FFFFFF)
+        else -> Color(0xF0181523)
+    }
+    val cardBorder = when {
+        isAmoled -> Color.White.copy(alpha = 0.12f)
+        isLight -> Color(0x286750A4)
+        else -> LavenderAccent.copy(alpha = 0.25f)
+    }
+    val textColor = if (isLight) Color(0xFF1C1A25) else MoonlitPrimaryText
+    val subtextColor = if (isLight) Color(0xFF676175) else MoonlitSecondaryText
+    val accentColor = if (isLight) Color(0xFF6750A4) else LavenderAccent
 
     val progress = if (playback.duration > 0) {
         (playback.position.toFloat() / playback.duration.toFloat()).coerceIn(0f, 1f)
@@ -54,26 +72,65 @@ fun DockedMiniPlayer(
 
     AnimatedVisibility(
         visible = playback.isDocked,
-        enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-        exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
+        enter = slideInVertically(
+            animationSpec = JadzumiMotion.motionTween(JadzumiMotion.PanelDurationMs, JadzumiMotion.G2DecelerateEasing, motionStyle),
+            initialOffsetY = { it }
+        ) + fadeIn(JadzumiMotion.motionTween(JadzumiMotion.PanelDurationMs, JadzumiMotion.G2SmoothEasing, motionStyle)),
+        exit = slideOutVertically(
+            animationSpec = JadzumiMotion.motionTween(JadzumiMotion.HudHideDurationMs, JadzumiMotion.ExitEasing, motionStyle),
+            targetOffsetY = { it }
+        ) + fadeOut(JadzumiMotion.motionTween(JadzumiMotion.HudHideDurationMs, JadzumiMotion.ExitEasing, motionStyle)),
         modifier = modifier
     ) {
         Card(
-            shape = RoundedCornerShape(16.dp),
+            shape = SquircleShape(18.dp),
             colors = CardDefaults.cardColors(containerColor = cardBg),
             border = BorderStroke(1.dp, cardBorder),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = if (isLight) 6.dp else 0.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp)
+                .graphicsLayer {
+                    val y = dragOffsetY.value
+                    if (y != 0f) {
+                        translationY = y
+                        alpha = (1f - (y / 220f)).coerceIn(0.2f, 1f)
+                    }
+                }
+                .touchMotion(0.985f)
                 .clickable { playback.undock() }
                 .pointerInput(Unit) {
-                    detectDragGestures(
-                        onDragEnd = {},
-                        onDrag = { change, dragAmount ->
-                            if (dragAmount.y > 15f) {
-                                change.consume()
-                                playback.close()
+                    val velocityTracker = VelocityTracker()
+                    detectVerticalDragGestures(
+                        onDragStart = { velocityTracker.resetTracking() },
+                        onVerticalDrag = { change, dragAmount ->
+                            change.consume()
+                            velocityTracker.addPosition(change.uptimeMillis, change.position)
+                            val next = (dragOffsetY.value + dragAmount).coerceAtLeast(-16f)
+                            scope.launch { dragOffsetY.snapTo(next) }
+                        },
+                        onDragEnd = {
+                            val vy = velocityTracker.calculateVelocity().y
+                            scope.launch {
+                                if (vy > 550f || dragOffsetY.value > 72f) {
+                                    dragOffsetY.animateTo(
+                                        targetValue = 220f,
+                                        initialVelocity = vy,
+                                        animationSpec = JadzumiMotion.snappySpring(motionStyle)
+                                    )
+                                    playback.close()
+                                } else {
+                                    dragOffsetY.animateTo(
+                                        targetValue = 0f,
+                                        initialVelocity = vy,
+                                        animationSpec = JadzumiMotion.snappySpring(motionStyle)
+                                    )
+                                }
+                            }
+                        },
+                        onDragCancel = {
+                            scope.launch {
+                                dragOffsetY.animateTo(0f, animationSpec = JadzumiMotion.snappySpring(motionStyle))
                             }
                         }
                     )
@@ -96,11 +153,11 @@ fun DockedMiniPlayer(
                         .padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Mini Video Glyph / Indicator
+                    // Mini Video Glyph / Indicator (Concentric G2 Squircle)
                     Box(
                         modifier = Modifier
                             .size(38.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(concentricSquircle(18.dp, 8.dp))
                             .background(accentColor.copy(alpha = 0.18f)),
                         contentAlignment = Alignment.Center
                     ) {

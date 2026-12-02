@@ -4,6 +4,7 @@ import android.animation.ValueAnimator
 import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.provider.Settings
+import android.util.LruCache
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -22,6 +23,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -31,17 +34,23 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.*
 import androidx.compose.ui.input.nestedscroll.*
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -56,6 +65,16 @@ object JadzumiMotion {
     val ExitEasing = CubicBezierEasing(0.4f, 0.0f, 1.0f, 1.0f)
     val PhysicalGeometryEasing = EmphasizedEntranceEasing
     val FluidSpatialEasing = CubicBezierEasing(0.19f, 1.0f, 0.22f, 1.0f)
+    /** C2/G2 quintic smootherstep: zero velocity and zero acceleration at endpoints. */
+    val G2SmoothEasing = Easing { t ->
+        val x = t.coerceIn(0f, 1f)
+        x * x * x * (x * (x * 6f - 15f) + 10f)
+    }
+    /** Quintic decelerate curve for smooth G2 arrivals. */
+    val G2DecelerateEasing = Easing { t ->
+        val inv = (1f - t.coerceIn(0f, 1f))
+        1f - inv * inv * inv * inv * inv
+    }
 
     // Core Fluidity 2.0 duration hierarchy
     const val TouchFeedbackDurationMs = 110
@@ -312,6 +331,98 @@ internal fun rememberAmbientColor(
 
 /** Delegated cleanly to Android native high-refresh rate edge overscroll physics. */
 internal fun Modifier.elasticEdge(): Modifier = this
+
+private data class SquircleOutlineKey(
+    val widthPx: Int,
+    val heightPx: Int,
+    val radiusPx: Int,
+    val smoothing: Int
+)
+
+private object SquircleOutlineCache {
+    val cache = LruCache<SquircleOutlineKey, Outline.Generic>(64)
+}
+
+/**
+ * G2 Continuous-Curvature Squircle Shape (60% corner smoothing by default).
+ * Caches generated outlines by pixel dimensions so 120 FPS list scrolling incurs zero path allocation.
+ */
+class SquircleShape(
+    private val cornerRadius: Dp,
+    private val smoothing: Float = 0.60f
+) : CornerBasedShape(
+    topStart = CornerSize(cornerRadius),
+    topEnd = CornerSize(cornerRadius),
+    bottomEnd = CornerSize(cornerRadius),
+    bottomStart = CornerSize(cornerRadius)
+) {
+    override fun copy(
+        topStart: CornerSize,
+        topEnd: CornerSize,
+        bottomEnd: CornerSize,
+        bottomStart: CornerSize
+    ): CornerBasedShape = SquircleShape(cornerRadius, smoothing)
+
+    override fun createOutline(
+        size: Size,
+        topStart: Float,
+        topEnd: Float,
+        bottomEnd: Float,
+        bottomStart: Float,
+        layoutDirection: LayoutDirection
+    ): Outline {
+        val w = size.width
+        val h = size.height
+        if (w <= 0f || h <= 0f) return Outline.Rectangle(androidx.compose.ui.geometry.Rect.Zero)
+
+        val maxR = minOf(w, h) * 0.5f
+        val r = maxOf(topStart, topEnd, bottomEnd, bottomStart).coerceIn(0f, maxR)
+        if (r <= 0.5f) return Outline.Rectangle(androidx.compose.ui.geometry.Rect(0f, 0f, w, h))
+
+        val s = smoothing.coerceIn(0f, 1f)
+        val key = SquircleOutlineKey(w.toInt(), h.toInt(), r.toInt(), (s * 100).toInt())
+        SquircleOutlineCache.cache.get(key)?.let { return it }
+
+        // Corner extent along straight edge before curving; transitions curvature gradually from 0
+        val ext = (r * (1f + s * 0.45f)).coerceAtMost(maxR)
+        val handle = ext * (0.44f - s * 0.08f)
+        val arcHandle = r * 0.55228475f * (1f - s * 0.12f)
+
+        val path = Path().apply {
+            // Top-left to top-right
+            moveTo(ext, 0f)
+            lineTo(w - ext, 0f)
+            // Top-right G2 corner
+            cubicTo(w - ext + handle, 0f, w - r + arcHandle, 0f, w - r * 0.293f, r * 0.293f)
+            cubicTo(w, r - arcHandle, w, ext - handle, w, ext)
+            // Right edge
+            lineTo(w, h - ext)
+            // Bottom-right G2 corner
+            cubicTo(w, h - ext + handle, w, h - r + arcHandle, w - r * 0.293f, h - r * 0.293f)
+            cubicTo(w - r + arcHandle, h, w - ext + handle, h, w - ext, h)
+            // Bottom edge
+            lineTo(ext, h)
+            // Bottom-left G2 corner
+            cubicTo(ext - handle, h, r - arcHandle, h, r * 0.293f, h - r * 0.293f)
+            cubicTo(0f, h - r + arcHandle, 0f, h - ext + handle, 0f, h - ext)
+            // Left edge
+            lineTo(0f, ext)
+            // Top-left G2 corner
+            cubicTo(0f, ext - handle, 0f, r - arcHandle, r * 0.293f, r * 0.293f)
+            cubicTo(r - arcHandle, 0f, ext - handle, 0f, ext, 0f)
+            close()
+        }
+        val outline = Outline.Generic(path)
+        SquircleOutlineCache.cache.put(key, outline)
+        return outline
+    }
+}
+
+/** Returns a concentric G2 SquircleShape whose inner radius aligns with the outer container + padding. */
+fun concentricSquircle(outerRadius: Dp, insetPadding: Dp, smoothing: Float = 0.60f): SquircleShape {
+    val inner = (outerRadius - insetPadding).coerceAtLeast(4.dp)
+    return SquircleShape(inner, smoothing)
+}
 
 @Composable internal fun MotionCustomization() {
     val context = LocalContext.current
