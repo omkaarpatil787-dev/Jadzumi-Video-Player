@@ -1776,6 +1776,7 @@ private fun formatCompactSubtitlePill(track: SubtitleTrackInfo?): String {
     val thumbRadius by animateDpAsState(if (isScrubbing) 8.5.dp else 6.5.dp, animationSpec = JadzumiMotion.snappySpring(motion), label = "thumbRadius")
     val density = LocalDensity.current
     var lastHapticStep by remember { mutableIntStateOf(-1) }
+    val wavyPath = remember { androidx.compose.ui.graphics.Path() }
 
     fun processScrubFraction(rawF: Float) {
         var snapped = rawF
@@ -1882,14 +1883,25 @@ private fun formatCompactSubtitlePill(track: SubtitleTrackInfo?): String {
                     cornerRadius = corner
                 )
             }
-            // Played Track (Soft Periwinkle-Blue matching Panel 1 & 3)
+            // Played Track (M3 Expressive Wavy Scrubber)
             val activeW = size.width * fraction.coerceIn(0f, 1f)
-            if (activeW > 0f) {
-                drawRoundRect(
+            if (activeW > 1f) {
+                wavyPath.reset()
+                val amp = if (isScrubbing) 2.4.dp.toPx() else 1.8.dp.toPx()
+                val wavelength = 16.dp.toPx().coerceAtLeast(10f)
+                val twoPiOverLambda = (2.0 * Math.PI / wavelength).toFloat()
+                wavyPath.moveTo(0f, yCenter)
+                var x = 0f
+                val step = 3f
+                while (x <= activeW) {
+                    wavyPath.lineTo(x, yCenter + amp * kotlin.math.sin(x * twoPiOverLambda))
+                    x += step
+                }
+                wavyPath.lineTo(activeW, yCenter + amp * kotlin.math.sin(activeW * twoPiOverLambda))
+                drawPath(
+                    path = wavyPath,
                     color = TimelineAccent,
-                    topLeft = Offset(0f, top),
-                    size = Size(activeW, h),
-                    cornerRadius = corner
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = h, cap = androidx.compose.ui.graphics.StrokeCap.Round)
                 )
             }
             // Subtle Chapter tick marks

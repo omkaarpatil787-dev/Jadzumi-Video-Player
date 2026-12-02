@@ -390,25 +390,53 @@ fun MovieDetailsPage(
                                     }
                                 }
                             } else {
-                                // Phone Portrait Action Buttons: Big prominent primary button + sleek secondary row
+                                // Phone Portrait Action Buttons: M3 Expressive Split-Pill CTA + Tonal Squircle Row
                                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Button(
-                                        onClick = {
-                                            playback.open(video)
-                                            playback.fullscreen = true
-                                        },
-                                        modifier = Modifier.fillMaxWidth().height(46.dp),
-                                        shape = CircleShape,
-                                        colors = ButtonDefaults.buttonColors(containerColor = ctaContainerColor, contentColor = ctaContentColor)
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Icon(Icons.Rounded.PlayArrow, null, Modifier.size(20.dp), tint = ctaContentColor)
-                                        Spacer(Modifier.width(8.dp))
-                                        Text(
-                                            if (inProgress) "Resume from ${timecode(savedPos / 1000)}" else "Play Movie",
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 14.sp,
-                                            color = ctaContentColor
-                                        )
+                                        val hasCap = inProgress || isWatched
+                                        val playShape = if (hasCap) {
+                                            RoundedCornerShape(topStart = 27.dp, bottomStart = 27.dp, topEnd = 8.dp, bottomEnd = 8.dp)
+                                        } else {
+                                            CircleShape
+                                        }
+                                        Button(
+                                            onClick = {
+                                                playback.open(video)
+                                                playback.fullscreen = true
+                                            },
+                                            modifier = Modifier.weight(1f).height(52.dp).touchMotion(0.97f),
+                                            shape = playShape,
+                                            colors = ButtonDefaults.buttonColors(containerColor = ctaContainerColor, contentColor = ctaContentColor)
+                                        ) {
+                                            Icon(Icons.Rounded.PlayArrow, null, Modifier.size(21.dp), tint = ctaContentColor)
+                                            Spacer(Modifier.width(8.dp))
+                                            Text(
+                                                if (inProgress) "Resume • ${timecode(savedPos / 1000)}" else "Play Movie",
+                                                fontWeight = FontWeight.ExtraBold,
+                                                fontSize = 14.5.sp,
+                                                color = ctaContentColor
+                                            )
+                                        }
+
+                                        if (hasCap) {
+                                            Button(
+                                                onClick = {
+                                                    playback.markEpisodeWatched(video, false)
+                                                    playback.open(video)
+                                                    playback.fullscreen = true
+                                                },
+                                                modifier = Modifier.width(54.dp).height(52.dp).touchMotion(0.93f),
+                                                shape = RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp, topEnd = 27.dp, bottomEnd = 27.dp),
+                                                contentPadding = PaddingValues(0.dp),
+                                                colors = ButtonDefaults.buttonColors(containerColor = ctaContainerColor, contentColor = ctaContentColor)
+                                            ) {
+                                                Icon(Icons.Rounded.Replay, "From Beginning", Modifier.size(20.dp), tint = ctaContentColor)
+                                            }
+                                        }
                                     }
 
                                     Row(
@@ -423,8 +451,8 @@ fun MovieDetailsPage(
                                                     playback.open(video)
                                                     playback.fullscreen = true
                                                 },
-                                                modifier = Modifier.weight(1f).height(46.dp),
-                                                shape = CircleShape,
+                                                modifier = Modifier.weight(1f).height(46.dp).touchMotion(0.96f),
+                                                shape = SquircleShape(16.dp),
                                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                                                 border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                                             ) {

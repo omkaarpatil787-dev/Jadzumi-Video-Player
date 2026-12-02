@@ -380,10 +380,74 @@ private val destinations = listOf(
                                                         }
                                                     }
                                                 } else {
-                                                    // IDLE UNCONGESTED HEADER
-                                                    if (formFactor.useMobileHeader) {
-                                                        // Mobile Phone & Portrait Screens: Modern Overhaul Architecture
-                                                        // Row 1: Unified Frosted Search Pill + Storage Cleaner & Sync Actions
+                                                    // LOCKED PROTOTYPE B: Clean Editorial Header (Unified for Phone & Tablet)
+                                                    val headerTitle = when {
+                                                        route == "Settings" -> "Settings"
+                                                        route == "Folders" -> "Folders"
+                                                        activeLibraryCategory == "TV Shows" || activeLibraryCategory == "Series" -> "Series"
+                                                        else -> "Movies"
+                                                    }
+                                                    val isSettingsActive = route == "Settings"
+                                                    val isLightTheme = effectiveTheme == "Light"
+                                                    val directStreamBg = if (isLightTheme) Color(0xFFF7B5E6) else Color(0xFF4A123B)
+                                                    val directStreamTint = if (isLightTheme) Color(0xFF420F38) else Color(0xFFF6A8DF)
+
+                                                    Column(
+                                                        Modifier.fillMaxWidth(),
+                                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                                    ) {
+                                                        // Row 1: Editorial Title + Direct Stream & Storage Squircle Actions
+                                                        Row(
+                                                            Modifier.fillMaxWidth(),
+                                                            verticalAlignment = Alignment.Bottom,
+                                                            horizontalArrangement = Arrangement.SpaceBetween
+                                                        ) {
+                                                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                                Text(
+                                                                    text = "JADZUMI PURE",
+                                                                    style = MaterialTheme.typography.labelSmall,
+                                                                    fontWeight = FontWeight.ExtraBold,
+                                                                    letterSpacing = 1.2.sp,
+                                                                    color = MaterialTheme.colorScheme.primary
+                                                                )
+                                                                Text(
+                                                                    text = headerTitle,
+                                                                    style = if (isTablet) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineLarge,
+                                                                    fontWeight = FontWeight.Black,
+                                                                    letterSpacing = (-0.8).sp,
+                                                                    color = MaterialTheme.colorScheme.onSurface
+                                                                )
+                                                            }
+
+                                                            Row(
+                                                                verticalAlignment = Alignment.CenterVertically,
+                                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                            ) {
+                                                                Surface(
+                                                                    onClick = { showStorageSheet = true },
+                                                                    shape = SquircleShape(16.dp),
+                                                                    color = MaterialExpressive.subCardBg(effectiveTheme),
+                                                                    modifier = Modifier.size(44.dp).touchMotion(0.92f)
+                                                                ) {
+                                                                    Box(contentAlignment = Alignment.Center) {
+                                                                        Icon(Icons.Rounded.PieChart, "Storage Cleaner", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp))
+                                                                    }
+                                                                }
+
+                                                                Surface(
+                                                                    onClick = { showDirectStreamDialog = true },
+                                                                    shape = SquircleShape(16.dp),
+                                                                    color = directStreamBg,
+                                                                    modifier = Modifier.size(44.dp).touchMotion(0.92f)
+                                                                ) {
+                                                                    Box(contentAlignment = Alignment.Center) {
+                                                                        Icon(Icons.Rounded.Link, "Direct Stream URL", tint = directStreamTint, modifier = Modifier.size(19.dp))
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+
+                                                        // Row 2: Clean Search Pill + Settings Squircle (Refresh replaced by Settings)
                                                         Row(
                                                             Modifier.fillMaxWidth(),
                                                             verticalAlignment = Alignment.CenterVertically,
@@ -393,29 +457,29 @@ private val destinations = listOf(
                                                                 onClick = { isSearchExpanded = true },
                                                                 modifier = Modifier
                                                                     .weight(1f)
-                                                                    .height(40.dp),
-                                                                shape = RoundedCornerShape(20.dp),
-                                                                color = MaterialExpressive.subCardBg(effectiveTheme),
-                                                                border = MaterialExpressive.cardBorder(effectiveTheme)
+                                                                    .height(44.dp)
+                                                                    .touchMotion(0.985f),
+                                                                shape = CircleShape,
+                                                                color = MaterialExpressive.subCardBg(effectiveTheme)
                                                             ) {
                                                                 Row(
                                                                     modifier = Modifier
                                                                         .fillMaxSize()
-                                                                        .padding(horizontal = 14.dp),
+                                                                        .padding(horizontal = 16.dp),
                                                                     verticalAlignment = Alignment.CenterVertically,
-                                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                                                                 ) {
                                                                     Icon(
                                                                         Icons.Rounded.Search,
                                                                         contentDescription = "Search",
                                                                         tint = MaterialTheme.colorScheme.primary,
-                                                                        modifier = Modifier.size(18.dp)
+                                                                        modifier = Modifier.size(19.dp)
                                                                     )
                                                                     Text(
-                                                                        text = "Search movies, series...",
+                                                                        text = "Search films, shows, folders...",
                                                                         style = MaterialTheme.typography.bodyMedium,
-                                                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
-                                                                        fontSize = 13.sp,
+                                                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+                                                                        fontSize = 13.5.sp,
                                                                         maxLines = 1,
                                                                         overflow = TextOverflow.Ellipsis
                                                                     )
@@ -423,158 +487,21 @@ private val destinations = listOf(
                                                             }
 
                                                             Surface(
-                                                                onClick = { showStorageSheet = true },
-                                                                shape = CircleShape,
-                                                                color = MaterialExpressive.subCardBg(effectiveTheme),
-                                                                border = MaterialExpressive.cardBorder(effectiveTheme),
-                                                                modifier = Modifier.size(40.dp)
-                                                            ) {
-                                                                Box(contentAlignment = Alignment.Center) {
-                                                                    Icon(Icons.Rounded.PieChart, "Storage Cleaner", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                                                                }
-                                                            }
-
-                                                            Surface(
-                                                                onClick = { showDirectStreamDialog = true },
-                                                                shape = CircleShape,
-                                                                color = MaterialExpressive.subCardBg(effectiveTheme),
-                                                                border = MaterialExpressive.cardBorder(effectiveTheme),
-                                                                modifier = Modifier.size(40.dp)
-                                                            ) {
-                                                                Box(contentAlignment = Alignment.Center) {
-                                                                    Icon(Icons.Rounded.Link, "Direct Stream URL", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                                                                }
-                                                            }
-
-                                                            Surface(
-                                                                onClick = { library.rescan() },
-                                                                enabled = !localState.busy && localState.folders.isNotEmpty(),
-                                                                shape = CircleShape,
-                                                                color = MaterialExpressive.subCardBg(effectiveTheme),
-                                                                border = MaterialExpressive.cardBorder(effectiveTheme),
-                                                                modifier = Modifier.size(40.dp)
-                                                            ) {
-                                                                Box(contentAlignment = Alignment.Center) {
-                                                                    if (localState.busy) {
-                                                                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                                                                    } else {
-                                                                        Icon(Icons.Rounded.Sync, "Sync library now", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-
-                                                        // Row 2 on Phone: Horizontal Category Chips Row
-                                                        Spacer(Modifier.height(8.dp))
-                                                        JadzumiCategoryChipsRow(
-                                                            selectedCategory = activeLibraryCategory,
-                                                            onCategorySelected = { cat ->
-                                                                if (cat == "Folders") {
-                                                                    route = "Folders"
-                                                                } else {
-                                                                    if (route == "Folders" || route == "Settings") {
-                                                                        route = "Home"
-                                                                    }
-                                                                    activeLibraryCategory = when (cat) {
-                                                                        "Series" -> "TV Shows"
-                                                                        else -> cat
-                                                                    }
-                                                                }
-                                                            }
-                                                        )
-                                                    } else {
-                                                        // Tablets & Landscape: Panoramic single-row layout
-                                                        Row(
-                                                            Modifier.fillMaxWidth(),
-                                                            verticalAlignment = Alignment.CenterVertically,
-                                                            horizontalArrangement = Arrangement.SpaceBetween
-                                                        ) {
-                                                            JadzumiCategoryPillsRow(
-                                                                selectedCategory = when (activeLibraryCategory) {
-                                                                    "Movies" -> "Movies"
-                                                                    "TV Shows", "Series" -> "Series"
-                                                                    "Anime" -> "Anime"
-                                                                    else -> "Movies"
-                                                                },
-                                                                onCategorySelected = { cat ->
-                                                                    val newCat = when (cat) {
-                                                                        "Movies" -> "Movies"
-                                                                        "Series", "TV Shows" -> "TV Shows"
-                                                                        "Anime" -> "Anime"
-                                                                        else -> cat
-                                                                    }
-                                                                    activeLibraryCategory = newCat
-                                                                }
-                                                            )
-
-                                                            JadzumiSegmentedNavCapsule(
-                                                                currentRoute = if (route == "Settings") "Settings" else "Home",
-                                                                onNavigate = { newRoute ->
-                                                                    route = newRoute
+                                                                onClick = {
+                                                                    route = if (isSettingsActive) "Home" else "Settings"
                                                                     selectedId = null
-                                                                }
-                                                            )
-
-                                                            Row(
-                                                                verticalAlignment = Alignment.CenterVertically,
-                                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                                },
+                                                                shape = SquircleShape(16.dp),
+                                                                color = if (isSettingsActive) MaterialTheme.colorScheme.primaryContainer else MaterialExpressive.subCardBg(effectiveTheme),
+                                                                modifier = Modifier.size(44.dp).touchMotion(0.92f)
                                                             ) {
-                                                                Surface(
-                                                                    onClick = { isSearchExpanded = true },
-                                                                    shape = CircleShape,
-                                                                    color = MaterialExpressive.subCardBg(effectiveTheme),
-                                                                    border = MaterialExpressive.cardBorder(effectiveTheme),
-                                                                    modifier = Modifier.size(38.dp)
-                                                                ) {
-                                                                    Box(contentAlignment = Alignment.Center) {
-                                                                        Icon(
-                                                                            Icons.Rounded.Search,
-                                                                            contentDescription = "Search",
-                                                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                                            modifier = Modifier.size(19.dp)
-                                                                        )
-                                                                    }
-                                                                }
-
-                                                                Surface(
-                                                                    onClick = { showStorageSheet = true },
-                                                                    shape = CircleShape,
-                                                                    color = MaterialExpressive.subCardBg(effectiveTheme),
-                                                                    border = MaterialExpressive.cardBorder(effectiveTheme),
-                                                                    modifier = Modifier.size(38.dp)
-                                                                ) {
-                                                                    Box(modifier = Modifier.size(38.dp), contentAlignment = Alignment.Center) {
-                                                                        Icon(Icons.Rounded.PieChart, "Storage Cleaner", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                                                                    }
-                                                                }
-
-                                                                Surface(
-                                                                    onClick = { showDirectStreamDialog = true },
-                                                                    shape = CircleShape,
-                                                                    color = MaterialExpressive.subCardBg(effectiveTheme),
-                                                                    border = MaterialExpressive.cardBorder(effectiveTheme),
-                                                                    modifier = Modifier.size(38.dp)
-                                                                ) {
-                                                                    Box(modifier = Modifier.size(38.dp), contentAlignment = Alignment.Center) {
-                                                                        Icon(Icons.Rounded.Link, "Direct Stream URL", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                                                                    }
-                                                                }
-
-                                                                Surface(
-                                                                    onClick = { library.rescan() },
-                                                                    enabled = !localState.busy && localState.folders.isNotEmpty(),
-                                                                    shape = CircleShape,
-                                                                    color = MaterialExpressive.subCardBg(effectiveTheme),
-                                                                    border = MaterialExpressive.cardBorder(effectiveTheme),
-                                                                    modifier = Modifier.size(38.dp)
-                                                                ) {
-                                                                    Box(modifier = Modifier.size(38.dp), contentAlignment = Alignment.Center) {
-                                                                        if (localState.busy) {
-                                                                            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                                                                        } else {
-                                                                            Icon(Icons.Rounded.Sync, "Sync library now", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                                                                        }
-                                                                    }
+                                                                Box(contentAlignment = Alignment.Center) {
+                                                                    Icon(
+                                                                        imageVector = if (isSettingsActive) Icons.Rounded.Close else Icons.Rounded.Settings,
+                                                                        contentDescription = if (isSettingsActive) "Close Settings" else "Settings",
+                                                                        tint = if (isSettingsActive) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary,
+                                                                        modifier = Modifier.size(19.dp)
+                                                                    )
                                                                 }
                                                             }
                                                         }
@@ -709,9 +636,11 @@ private val destinations = listOf(
                                     }
                                 }
 
+                                val showUniversalDock = selectedId == null && route != "Settings" && !playback.fullscreen
+
                                 // In-App Docked Mini Player (YouTube / Spotify Style)
                                 if (playback.video != null && playback.isDocked) {
-                                    val bottomPad = if (isTablet) 16.dp else if (isPhone) 74.dp else 12.dp
+                                    val bottomPad = if (showUniversalDock) 88.dp else 16.dp
                                     DockedMiniPlayer(
                                         playback = playback,
                                         theme = effectiveTheme,
@@ -721,16 +650,18 @@ private val destinations = listOf(
                                     )
                                 }
 
-                                if (isPhone && selectedId == null && !playback.fullscreen) {
-                                    JadzumiMobileBottomBar(
-                                        currentRoute = route,
+                                // Universal Floating Dock (Both Phone & Tablet, Movies & Series Only)
+                                if (showUniversalDock) {
+                                    JadzumiUniversalFloatingDock(
                                         currentCategory = activeLibraryCategory,
-                                        onNavigate = { newRoute, newCat ->
-                                            route = newRoute
-                                            if (newCat != null) activeLibraryCategory = newCat
+                                        onSelectCategory = { cat ->
+                                            route = "Home"
+                                            activeLibraryCategory = cat
                                             selectedId = null
                                         },
-                                        modifier = Modifier.align(Alignment.BottomCenter)
+                                        modifier = Modifier
+                                            .align(Alignment.BottomCenter)
+                                            .padding(bottom = 14.dp)
                                     )
                                 }
                             }
@@ -1091,6 +1022,111 @@ fun JadzumiCategoryChipsRow(
                         color = textColor,
                         fontSize = 12.sp
                     )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun JadzumiUniversalFloatingDock(
+    currentCategory: String,
+    onSelectCategory: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val theme = LocalThemeName.current
+    val motionStyle = LocalMotionStyle.current
+    val isLight = theme == "Light"
+    val isAmoled = theme == "AMOLED"
+
+    val dockBg = when {
+        isAmoled -> Color(0xF50B0A10)
+        isLight -> Color(0xFAFFFFFF)
+        else -> Color(0xF2191624)
+    }
+    val dockBorder = when {
+        isAmoled -> Color.White.copy(alpha = 0.12f)
+        isLight -> Color(0x1E6750A4)
+        else -> Color.White.copy(alpha = 0.08f)
+    }
+
+    val isSeries = currentCategory == "Series" || currentCategory == "TV Shows"
+    val selectedIndex = if (isSeries) 1 else 0
+    val slideFraction by animateFloatAsState(
+        targetValue = selectedIndex.toFloat(),
+        animationSpec = JadzumiMotion.snappySpring(motionStyle),
+        label = "universalDockSlide"
+    )
+
+    val activePillBg = if (isLight) Color(0xFF5E3FB8) else LavenderAccent
+    val activeContentColor = if (isLight) Color.White else Color(0xFF1A064D)
+    val inactiveContentColor = if (isLight) Color(0xFF615B73) else Color(0xFFABA5BD)
+
+    Surface(
+        modifier = modifier
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .width(268.dp)
+            .height(58.dp),
+        shape = RoundedCornerShape(29.dp),
+        color = dockBg,
+        border = BorderStroke(0.75.dp, dockBorder),
+        shadowElevation = if (isLight) 10.dp else 14.dp
+    ) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(5.dp)
+        ) {
+            val slotWidth = maxWidth / 2
+            Box(
+                modifier = Modifier
+                    .offset(x = slotWidth * slideFraction)
+                    .width(slotWidth)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(activePillBg)
+            )
+
+            Row(modifier = Modifier.fillMaxSize()) {
+                val items = listOf(
+                    Triple("Movies", "Movies", Icons.Rounded.Movie),
+                    Triple("Series", "TV Shows", Icons.Rounded.Tv)
+                )
+                items.forEachIndexed { index, (label, targetCategory, icon) ->
+                    val isSelected = index == selectedIndex
+                    val tint by animateColorAsState(
+                        targetValue = if (isSelected) activeContentColor else inactiveContentColor,
+                        animationSpec = JadzumiMotion.motionTween(JadzumiMotion.SlidingSelectionMs, JadzumiMotion.G2SmoothEasing, motionStyle),
+                        label = "dockItemTint"
+                    )
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(24.dp))
+                            .touchMotion(0.95f)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) { onSelectCategory(targetCategory) },
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = label,
+                            tint = tint,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(7.dp))
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = tint
+                        )
+                    }
                 }
             }
         }

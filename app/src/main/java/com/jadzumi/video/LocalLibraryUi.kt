@@ -1126,7 +1126,7 @@ fun isCameraOrPersonalClip(video: LocalVideo): Boolean {
         val screenMaxWidth = maxWidth
         val isPhone = formFactor.showMobileBottomBar
         val pad = if (screenMaxWidth >= 720.dp && isLandscape) 28.dp else 16.dp
-        val bottomPad = if (isPhone) 88.dp else 28.dp
+        val bottomPad = 96.dp
 
         Column(Modifier.fillMaxSize()) {
             val motionStyle = LocalMotionStyle.current
@@ -3078,21 +3078,21 @@ fun MovieSummaryCard(
 
     val theme = LocalThemeName.current
     val cardRadius = when (density) {
-        "compact" -> 16.dp
-        else -> 20.dp
+        "compact" -> 18.dp
+        else -> 24.dp
     }
+    val tonalContainerColor = if (theme == "AMOLED") Color(0xFF121119) else MaterialTheme.colorScheme.surfaceContainerLow
     Surface(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
             .touchMotion(),
         shape = SquircleShape(cardRadius),
-        color = SpatialGlass.cardBg(theme),
-        border = SpatialGlass.cardBorder(theme, 0.75.dp),
-        shadowElevation = MaterialExpressive.cardElevation(theme)
+        color = tonalContainerColor,
+        shadowElevation = if (theme == "Light") 2.dp else 0.dp
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().padding(8.dp)
         ) {
             val imageUri = if (isPosterAspect) {
                 metadata.posterUri ?: metadata.backdropUri
@@ -3101,12 +3101,13 @@ fun MovieSummaryCard(
             }
             val targetAspect = if (isPosterAspect) (2f / 3f) else (16f / 9f)
 
-            // Poster / Backdrop Thumbnail Container
+            // Poster / Backdrop Thumbnail Container (Concentric G2 Squircle)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(targetAspect)
                     .sharedPosterElement("poster_movie_${video.uri}")
+                    .clip(concentricSquircle(cardRadius, 8.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             ) {
                 SidecarImage(
@@ -3138,17 +3139,27 @@ fun MovieSummaryCard(
 
                 if (isWatched) {
                     Surface(
-                        shape = CircleShape,
-                        color = Color(0xFF2E7D32).copy(alpha = 0.92f),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.40f)),
-                        modifier = Modifier.align(Alignment.TopStart).padding(8.dp).size(24.dp)
+                        shape = ScallopBadgeShape,
+                        color = Color(0xFF2E7D32).copy(alpha = 0.94f),
+                        modifier = Modifier.align(Alignment.TopStart).padding(8.dp).size(26.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.Check, contentDescription = "Watched", tint = Color.White, modifier = Modifier.size(15.dp))
+                            Icon(Icons.Rounded.Check, contentDescription = "Watched", tint = Color.White, modifier = Modifier.size(14.dp))
                         }
                     }
                 }
 
+                if (qualityText == "4K" && metadata.rating == null) {
+                    Surface(
+                        shape = ScallopBadgeShape,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(30.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text("4K", fontSize = 9.5.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onPrimary)
+                        }
+                    }
+                } else {
                 Surface(
                     shape = CircleShape,
                     color = Color.Black.copy(alpha = 0.72f),
@@ -3172,6 +3183,7 @@ fun MovieSummaryCard(
                             color = Color.White
                         )
                     }
+                }
                 }
 
                 // Quick Play/Resume button floating on bottom-right of poster with frosted glass & depth
@@ -3370,21 +3382,21 @@ fun TvSeriesSummaryCard(
 
     val theme = LocalThemeName.current
     val cardRadius = when (density) {
-        "compact" -> 16.dp
-        else -> 20.dp
+        "compact" -> 18.dp
+        else -> 24.dp
     }
+    val tonalContainerColor = if (theme == "AMOLED") Color(0xFF121119) else MaterialTheme.colorScheme.surfaceContainerLow
     Surface(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
             .touchMotion(),
         shape = SquircleShape(cardRadius),
-        color = SpatialGlass.cardBg(theme),
-        border = SpatialGlass.cardBorder(theme, 0.75.dp),
-        shadowElevation = MaterialExpressive.cardElevation(theme)
+        color = tonalContainerColor,
+        shadowElevation = if (theme == "Light") 2.dp else 0.dp
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().padding(8.dp)
         ) {
             val effectivePoster = series.posterUri ?: livePosterUri
             val effectiveBackdrop = series.backdropUri ?: livePosterUri ?: effectivePoster
@@ -3395,12 +3407,13 @@ fun TvSeriesSummaryCard(
             }
             val targetAspect = if (isPosterAspect) (2f / 3f) else (16f / 9f)
 
-            // Poster / Backdrop Thumbnail
+            // Poster / Backdrop Thumbnail (Concentric G2 Squircle)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(targetAspect)
                     .sharedPosterElement("poster_series_${series.id}")
+                    .clip(concentricSquircle(cardRadius, 8.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             ) {
                 val firstEp = series.seasons.values.firstOrNull()?.firstOrNull()

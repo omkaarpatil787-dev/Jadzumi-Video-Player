@@ -17,6 +17,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -40,6 +41,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.*
 import androidx.compose.ui.input.nestedscroll.*
@@ -422,6 +425,96 @@ class SquircleShape(
 fun concentricSquircle(outerRadius: Dp, insetPadding: Dp, smoothing: Float = 0.60f): SquircleShape {
     val inner = (outerRadius - insetPadding).coerceAtLeast(4.dp)
     return SquircleShape(inner, smoothing)
+}
+
+/**
+ * Material 3 Expressive 10-lobe Scallop Shape for organic HDR / 4K / DV badges.
+ */
+object ScallopBadgeShape : Shape {
+    private val cache = LruCache<Int, Outline.Generic>(16)
+
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val w = size.width
+        val h = size.height
+        if (w <= 0f || h <= 0f) return Outline.Rectangle(androidx.compose.ui.geometry.Rect.Zero)
+        val dim = minOf(w, h).toInt()
+        cache.get(dim)?.let { return it }
+
+        val cx = w / 2f
+        val cy = h / 2f
+        val baseR = minOf(w, h) * 0.44f
+        val amp = minOf(w, h) * 0.06f
+        val lobes = 10
+        val steps = 120
+        val path = Path()
+        for (i in 0..steps) {
+            val theta = (2.0 * Math.PI * i) / steps
+            val r = baseR + amp * kotlin.math.cos(lobes * theta).toFloat()
+            val x = cx + r * kotlin.math.cos(theta).toFloat()
+            val y = cy + r * kotlin.math.sin(theta).toFloat()
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        path.close()
+        val outline = Outline.Generic(path)
+        cache.put(dim, outline)
+        return outline
+    }
+}
+
+/**
+ * Material 3 Expressive Wavy Progress Bar.
+ * Draws a sinusoidal active track followed by a clean straight remaining track.
+ */
+@Composable
+fun WavyExpressiveProgressBar(
+    progress: Float,
+    activeColor: Color,
+    trackColor: Color,
+    modifier: Modifier = Modifier,
+    waveAmplitudeDp: Dp = 2.2.dp,
+    strokeWidthDp: Dp = 3.2.dp
+) {
+    val wavePath = remember { Path() }
+    Canvas(modifier = modifier.height(14.dp)) {
+        val clamped = progress.coerceIn(0f, 1f)
+        val yCenter = size.height / 2f
+        val amp = waveAmplitudeDp.toPx()
+        val stroke = strokeWidthDp.toPx()
+        val activeW = size.width * clamped
+
+        // Remaining straight track
+        if (activeW < size.width) {
+            drawLine(
+                color = trackColor,
+                start = Offset((activeW + stroke).coerceAtMost(size.width), yCenter),
+                end = Offset(size.width, yCenter),
+                strokeWidth = stroke * 0.85f,
+                cap = StrokeCap.Round
+            )
+        }
+
+        // Active wavy track
+        if (activeW > 1f) {
+            wavePath.reset()
+            val wavelength = 14.dp.toPx().coerceAtLeast(8f)
+            val twoPiOverLambda = (2.0 * Math.PI / wavelength).toFloat()
+            val step = 3f
+            var x = 0f
+            wavePath.moveTo(0f, yCenter)
+            while (x <= activeW) {
+                val y = yCenter + amp * kotlin.math.sin(x * twoPiOverLambda)
+                wavePath.lineTo(x, y)
+                x += step
+            }
+            val endY = yCenter + amp * kotlin.math.sin(activeW * twoPiOverLambda)
+            wavePath.lineTo(activeW, endY)
+            drawPath(
+                path = wavePath,
+                color = activeColor,
+                style = Stroke(width = stroke, cap = StrokeCap.Round)
+            )
+        }
+    }
 }
 
 @Composable internal fun MotionCustomization() {

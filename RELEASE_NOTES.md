@@ -1,3 +1,24 @@
+# Jadzumi v3.7.0 - Material 3 Expressive Overhaul, G2 Squircle Geometry & Universal Floating Dock
+
+A full visual and interaction overhaul uniting **Material 3 Expressive** design principles with **G1/G2 continuous-curvature geometry and motion**, featuring a universal floating dock for both Phone and Tablet, an uncluttered editorial header, organic Scallop HDR badges, Split-Pill playback CTAs, and an M3 Expressive wavy timeline scrubber.
+
+### 1. Universal Floating Dock & Editorial Header (Phone + Tablet)
+- Universal Floating Dock: Replaced separate mobile bottom bars and tablet top capsules with a unified, centered floating pill dock (`Movies` and `Series` only) across both Phone and Tablet layouts.
+- Uncluttered Editorial Header: Introduced a clean `JADZUMI PURE` editorial header with Direct Stream and Storage Cleaner squircle actions, and replaced the header refresh icon with a direct **Settings** squircle button.
+- Category Bar Removal: Removed the redundant segmented category bar beneath search for maximum poster breathing room (pull-to-refresh remains active).
+
+### 2. G2 Continuous-Curvature Squircles & Concentric Radii
+- Cached G2 `SquircleShape`: Implemented a `CornerBasedShape` with 60% corner smoothing and an `LruCache` outline cache for zero-allocation 120 FPS scrolling across `MaterialTheme.shapes`, library cards, detail posters, and `DockedMiniPlayer`.
+- Concentric Poster Framing: Aligned outer card squircles (`24dp`) with inner poster squircles (`concentricSquircle`) and tonal `surfaceContainerLow` containment.
+- Organic Scallop HDR Badges: Added a 10-lobe `ScallopBadgeShape` for `4K` and watched indicators on poster cards.
+
+### 3. M3 Expressive Wavy Scrubber, Split-Pill CTA & G1/G2 Motion
+- Wavy Expressive Scrubber: Upgraded `CinemaPlayer` timeline active track to a smooth sinusoidal wavy progress curve with zero per-frame path allocations.
+- Split-Pill Playback CTA: Upgraded Movie Details primary Play/Resume button to an M3 Expressive split-pill with a connected restart cap.
+- G1 Velocity-Tracked Mini-Player & G2 Quintic Easing: Added `VelocityTracker` + `Animatable` velocity handoff on `DockedMiniPlayer` vertical swipe-to-dismiss and quintic `G2SmoothEasing` / `G2DecelerateEasing` curves.
+
+---
+
 # Jadzumi v3.6.0 - Fluidity 2.0 Motion Core, Shared-Element Transitions & Clean Form-Factor Architecture
 
 A comprehensive motion, interaction, and layout architecture release introducing **Jadzumi Fluidity 2.0**, unifying spring physics, shared-element poster transitions, living artwork color diffusion, sliding lavender navigation capsules, and consistent `WindowSizeClass`-aligned form-factor routing between `PhoneLayout` and `TabletLayout`.
