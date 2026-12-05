@@ -9,22 +9,33 @@ enum class AudioChannelMode(
     val title: String,
     val description: String
 ) {
-    DEFAULT(
-        title = "Default / Automatic",
-        description = "Standard source-track playback with device-negotiated channel output."
+    AUTO(
+        title = "Auto",
+        description = "Device-negotiated multichannel output or passthrough."
     ),
-    STEREO_DOWNMIX(
-        title = "Stereo Downmix",
-        description = "Mixes multichannel (5.1/7.1) streams into stereo with balanced dialogue headroom for headphones and built-in speakers."
+    AUTO_SAFE(
+        title = "Auto Safe",
+        description = "Multichannel only when the output device supports it; otherwise clean Stereo downmix."
     ),
-    DIALOGUE_FOCUS(
-        title = "Dialogue Clarity Focus",
-        description = "Prioritizes the center speech channel in cinema mixes for crisp, audible voices."
+    MONO(
+        title = "Mono",
+        description = "Center-weighted mono downmix for single-speaker or noisy environments."
+    ),
+    STEREO(
+        title = "Stereo",
+        description = "ITU-R 5.1/7.1 to 2.0 downmix with clear dialogue and full system Dolby Atmos compatibility."
+    ),
+    REVERSED_STEREO(
+        title = "Reversed Stereo",
+        description = "Stereo downmix with Left and Right channels swapped."
     );
 
     companion object {
-        fun fromName(name: String?): AudioChannelMode =
-            entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: DEFAULT
+        fun fromName(name: String?): AudioChannelMode = when (name?.uppercase(Locale.ROOT)) {
+            "DEFAULT" -> AUTO
+            "STEREO_DOWNMIX", "DIALOGUE_FOCUS" -> STEREO
+            else -> entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: STEREO
+        }
     }
 }
 

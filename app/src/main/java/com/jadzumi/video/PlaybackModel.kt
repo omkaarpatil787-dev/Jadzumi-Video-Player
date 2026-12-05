@@ -172,7 +172,10 @@ data class AudioTrackInfo(
     val language: String,
     val codec: String,
     val channels: String,
-    val isSelected: Boolean
+    val isSelected: Boolean,
+    val bitrate: Int = -1,
+    val sampleRate: Int = -1,
+    val isDefault: Boolean = false
 )
 
 data class SubtitleTrackInfo(

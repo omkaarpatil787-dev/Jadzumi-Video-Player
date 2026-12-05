@@ -6,6 +6,8 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import androidx.compose.runtime.*
@@ -15,6 +17,8 @@ import androidx.core.net.toUri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.*
+import androidx.media3.common.audio.ChannelMixingAudioProcessor
+import androidx.media3.common.audio.ChannelMixingMatrix
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
@@ -28,9 +32,13 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.NextRenderersFactory
 import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaStyleNotificationHelper
@@ -224,9 +232,9 @@ class PlaybackController(application: Application) : AndroidViewModel(applicatio
         )
     ); private set
 
-    // Expanded Audio Studio: Channel Modes
+    // Audio Channel Mixing (Default: Stereo for full dialogue headroom & Dolby Atmos compatibility)
     var audioChannelMode by mutableStateOf(
-        AudioChannelMode.fromName(prefs.getString("audio_channel_mode", AudioChannelMode.DEFAULT.name))
+        AudioChannelMode.fromName(prefs.getString("audio_channel_mode", AudioChannelMode.STEREO.name))
     ); private set
 
     private var loudnessEnhancer: android.media.audiofx.LoudnessEnhancer? = null
@@ -234,6 +242,10 @@ class PlaybackController(application: Application) : AndroidViewModel(applicatio
     val dualSubtitleStudio = DualSubtitleStudio(application)
     val watchDb = WatchIntelligenceDatabase(application)
     val lipSyncProcessor = LipSyncAudioProcessor()
+    private val channelMixingProcessor = ChannelMixingAudioProcessor()
+    var externalAudioUris by mutableStateOf<List<Uri>>(emptyList()); private set
+    private var preferSoftwareFallback = false
+    private var currentMediaSourceFactory: DefaultMediaSourceFactory? = null
 
     var spatial3DMode by mutableStateOf(Spatial3DMode.fromId(prefs.getString("spatial_3d_mode", "off")))
         private set
@@ -465,17 +477,11 @@ class PlaybackController(application: Application) : AndroidViewModel(applicatio
     fun applyNightMode() {
         try {
             val sessionId = player?.audioSessionId ?: C.AUDIO_SESSION_ID_UNSET
-            val needEnhancer = nightModeVoiceBoost || audioChannelMode == AudioChannelMode.DIALOGUE_FOCUS
-            if (needEnhancer && sessionId != C.AUDIO_SESSION_ID_UNSET && sessionId != 0) {
+            if (nightModeVoiceBoost && sessionId != C.AUDIO_SESSION_ID_UNSET && sessionId != 0) {
                 if (loudnessEnhancer == null) {
                     loudnessEnhancer = android.media.audiofx.LoudnessEnhancer(sessionId)
                 }
-                val gain = when {
-                    nightModeVoiceBoost -> 600
-                    audioChannelMode == AudioChannelMode.DIALOGUE_FOCUS -> 350
-                    else -> 0
-                }
-                loudnessEnhancer?.setTargetGain(gain)
+                loudnessEnhancer?.setTargetGain(600)
                 loudnessEnhancer?.enabled = true
             } else {
                 loudnessEnhancer?.enabled = false
@@ -596,7 +602,118 @@ class PlaybackController(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    // --- Audio Studio Methods ---
+    // --- Audio Channel Mixing & External Audio ---
+
+    private fun hasMultichannelOutputDevice(): Boolean {
+        return try {
+            val am = getApplication<Application>().getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return false
+            am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { dev ->
+                dev.type == AudioDeviceInfo.TYPE_HDMI ||
+                    dev.type == AudioDeviceInfo.TYPE_HDMI_ARC ||
+                    dev.type == AudioDeviceInfo.TYPE_HDMI_EARC ||
+                    dev.type == AudioDeviceInfo.TYPE_USB_DEVICE
+            }
+        } catch (_: Exception) { false }
+    }
+
+    private fun configureChannelMixingMatrices(mode: AudioChannelMode) {
+        val effectiveDownmixMode = if (mode == AudioChannelMode.AUTO_SAFE) {
+            if (hasMultichannelOutputDevice()) AudioChannelMode.AUTO else AudioChannelMode.STEREO
+        } else mode
+
+        when (effectiveDownmixMode) {
+            AudioChannelMode.AUTO, AudioChannelMode.AUTO_SAFE -> {
+                // Identity passthrough: clear custom matrices so native channels flow untouched
+                channelMixingProcessor.putChannelMixingMatrix(ChannelMixingMatrix.createForConstantGain(2, 2))
+                channelMixingProcessor.putChannelMixingMatrix(ChannelMixingMatrix.createForConstantGain(6, 6))
+                channelMixingProcessor.putChannelMixingMatrix(ChannelMixingMatrix.createForConstantGain(8, 8))
+            }
+            AudioChannelMode.STEREO -> {
+                // ITU-R BS.775 5.1 (FL, FR, FC, LFE, SL, SR) -> 2.0 (L, R) with dialogue presence
+                val c = 0.707f
+                val s = 0.707f
+                val lfe = 0.45f
+                channelMixingProcessor.putChannelMixingMatrix(
+                    ChannelMixingMatrix(2, 2, floatArrayOf(1f, 0f, 0f, 1f))
+                )
+                channelMixingProcessor.putChannelMixingMatrix(
+                    ChannelMixingMatrix(
+                        6, 2,
+                        floatArrayOf(
+                            1f, 0f,     // FL
+                            0f, 1f,     // FR
+                            c, c,       // FC
+                            lfe, lfe,   // LFE
+                            s, 0f,      // SL
+                            0f, s       // SR
+                        )
+                    )
+                )
+                channelMixingProcessor.putChannelMixingMatrix(
+                    ChannelMixingMatrix(
+                        8, 2,
+                        floatArrayOf(
+                            1f, 0f,     // FL
+                            0f, 1f,     // FR
+                            c, c,       // FC
+                            lfe, lfe,   // LFE
+                            s, 0f,      // BL
+                            0f, s,      // BR
+                            s, 0f,      // SL
+                            0f, s       // SR
+                        )
+                    )
+                )
+            }
+            AudioChannelMode.REVERSED_STEREO -> {
+                val c = 0.707f
+                val s = 0.707f
+                val lfe = 0.45f
+                channelMixingProcessor.putChannelMixingMatrix(
+                    ChannelMixingMatrix(2, 2, floatArrayOf(0f, 1f, 1f, 0f))
+                )
+                channelMixingProcessor.putChannelMixingMatrix(
+                    ChannelMixingMatrix(
+                        6, 2,
+                        floatArrayOf(
+                            0f, 1f,
+                            1f, 0f,
+                            c, c,
+                            lfe, lfe,
+                            0f, s,
+                            s, 0f
+                        )
+                    )
+                )
+                channelMixingProcessor.putChannelMixingMatrix(
+                    ChannelMixingMatrix(
+                        8, 2,
+                        floatArrayOf(
+                            0f, 1f,
+                            1f, 0f,
+                            c, c,
+                            lfe, lfe,
+                            0f, s,
+                            s, 0f,
+                            0f, s,
+                            s, 0f
+                        )
+                    )
+                )
+            }
+            AudioChannelMode.MONO -> {
+                channelMixingProcessor.putChannelMixingMatrix(
+                    ChannelMixingMatrix(2, 1, floatArrayOf(0.5f, 0.5f))
+                )
+                channelMixingProcessor.putChannelMixingMatrix(
+                    ChannelMixingMatrix(6, 1, floatArrayOf(0.45f, 0.45f, 0.707f, 0.25f, 0.35f, 0.35f))
+                )
+                channelMixingProcessor.putChannelMixingMatrix(
+                    ChannelMixingMatrix(8, 1, floatArrayOf(0.40f, 0.40f, 0.707f, 0.25f, 0.30f, 0.30f, 0.30f, 0.30f))
+                )
+            }
+        }
+    }
 
     fun updateAudioChannelMode(mode: AudioChannelMode) {
         audioChannelMode = mode
@@ -605,27 +722,42 @@ class PlaybackController(application: Application) : AndroidViewModel(applicatio
     }
 
     fun applyAudioChannelMode() {
+        configureChannelMixingMatrices(audioChannelMode)
         val p = player ?: return
         try {
-            when (audioChannelMode) {
-                AudioChannelMode.STEREO_DOWNMIX -> {
-                    p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
-                        .setMaxAudioChannelCount(2)
-                        .build()
-                }
-                AudioChannelMode.DEFAULT -> {
-                    p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
-                        .setMaxAudioChannelCount(Int.MAX_VALUE)
-                        .build()
-                }
-                AudioChannelMode.DIALOGUE_FOCUS -> {
-                    p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
-                        .setMaxAudioChannelCount(2)
-                        .build()
-                    applyNightMode()
-                }
-            }
+            // Always allow ExoPlayer to select the best source track (e.g. 5.1/7.1 DDP) and let
+            // ChannelMixingAudioProcessor handle downmixing cleanly instead of dropping tracks.
+            p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+                .setMaxAudioChannelCount(Int.MAX_VALUE)
+                .build()
         } catch (_: Exception) {}
+    }
+
+    fun addExternalAudioTrack(uri: Uri) {
+        if (externalAudioUris.contains(uri)) return
+        externalAudioUris = externalAudioUris + uri
+        val v = video ?: return
+        val p = player ?: return
+        val factory = currentMediaSourceFactory ?: return
+        try {
+            val savedPos = p.currentPosition.coerceAtLeast(0L)
+            val wasPlaying = p.playWhenReady
+            val baseItem = RexPlaybackEngine.createMediaItem(v, externalSubtitles)
+            val merged = buildMergedMediaSource(factory, baseItem)
+            p.setMediaSource(merged)
+            p.prepare()
+            if (savedPos > 0L) p.seekTo(savedPos)
+            p.playWhenReady = wasPlaying
+        } catch (_: Exception) {}
+    }
+
+    private fun buildMergedMediaSource(factory: DefaultMediaSourceFactory, baseItem: MediaItem): MediaSource {
+        val baseSource = factory.createMediaSource(baseItem)
+        if (externalAudioUris.isEmpty()) return baseSource
+        val extraAudioSources = externalAudioUris.map { audioUri ->
+            factory.createMediaSource(MediaItem.fromUri(audioUri))
+        }
+        return MergingMediaSource(baseSource, *extraAudioSources.toTypedArray())
     }
 
     fun inspectActiveAudioStream(): ActiveAudioStreamInfo {
@@ -650,19 +782,17 @@ class PlaybackController(application: Application) : AndroidViewModel(applicatio
         )
 
         val outputChannels = when (audioChannelMode) {
-            AudioChannelMode.STEREO_DOWNMIX, AudioChannelMode.DIALOGUE_FOCUS -> "Stereo (2 channels downmixed)"
-            AudioChannelMode.DEFAULT -> if ((audioFmt?.channels ?: 2) > 2) "Multichannel (${audioFmt?.channels} ch direct)" else "Stereo (2 channels)"
+            AudioChannelMode.STEREO -> "Stereo (2.0 downmix)"
+            AudioChannelMode.REVERSED_STEREO -> "Reversed Stereo (2.0)"
+            AudioChannelMode.MONO -> "Mono (1.0 downmix)"
+            AudioChannelMode.AUTO_SAFE -> if (hasMultichannelOutputDevice()) "Multichannel (HDMI/USB)" else "Stereo (Auto Safe)"
+            AudioChannelMode.AUTO -> if ((audioFmt?.channels ?: 2) > 2) "Multichannel (${audioFmt?.channels} ch direct)" else "Stereo (2 channels)"
         }
 
         val outputSampleRate = sampleRate
         val outputEncoding = "PCM 16-bit"
 
-        val processingList = mutableListOf<String>()
-        when (audioChannelMode) {
-            AudioChannelMode.STEREO_DOWNMIX -> processingList.add("Stereo Downmix")
-            AudioChannelMode.DIALOGUE_FOCUS -> processingList.add("Dialogue Focus")
-            AudioChannelMode.DEFAULT -> processingList.add("Default / Direct")
-        }
+        val processingList = mutableListOf(audioChannelMode.title)
         if (nightModeVoiceBoost) {
             processingList.add("Night Mode (Dynamic Compression)")
         }
@@ -1077,6 +1207,8 @@ class PlaybackController(application: Application) : AndroidViewModel(applicatio
             }
         }
         hdrFlavor = if (isHdr) detectHdrFlavor(null, v.name) else null
+        externalAudioUris = emptyList()
+        preferSoftwareFallback = false
         position = persistedPosition(v); suspendedPosition = position; duration = v.duration
         prepare(autoplay = true)
     }
@@ -1142,21 +1274,39 @@ class PlaybackController(application: Application) : AndroidViewModel(applicatio
 
             val dataSourceFactory = DefaultDataSource.Factory(app, httpDataSourceFactory)
             val source = DefaultMediaSourceFactory(dataSourceFactory, extractorsFactory)
+            currentMediaSourceFactory = source
 
-            val instantLoadControl = DefaultLoadControl.Builder()
-                .setBufferDurationsMs(1_500, 8_000, 100, 250)
+            val cinemaLoadControl = DefaultLoadControl.Builder()
+                .setBufferDurationsMs(15_000, 50_000, 1_500, 3_000)
                 .setBackBuffer(10_000, true)
                 .setPrioritizeTimeOverSizeThresholds(true)
                 .build()
 
-            val renderersFactory = NextRenderersFactory(app)
+            configureChannelMixingMatrices(audioChannelMode)
+
+            val renderersFactory = object : NextRenderersFactory(app) {
+                override fun buildAudioSink(
+                    context: Context,
+                    enableFloatOutput: Boolean,
+                    enableAudioTrackPlaybackParams: Boolean
+                ): AudioSink {
+                    return DefaultAudioSink.Builder(context)
+                        .setEnableFloatOutput(enableFloatOutput)
+                        .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                        .setAudioProcessors(arrayOf(channelMixingProcessor, lipSyncProcessor))
+                        .build()
+                }
+            }
                 .setEnableDecoderFallback(true)
-                .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+                .setExtensionRendererMode(
+                    if (preferSoftwareFallback) DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
+                    else DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON
+                )
                 .setMediaCodecSelector(HdrCodecSelector.create(app, hdrProfileMode))
 
             val p = ExoPlayer.Builder(app, renderersFactory)
                 .setMediaSourceFactory(source)
-                .setLoadControl(instantLoadControl)
+                .setLoadControl(cinemaLoadControl)
                 .build()
             p.setVideoChangeFrameRateStrategy(if (matchRefreshRate) C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS else C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF)
             player = p
@@ -1321,7 +1471,30 @@ class PlaybackController(application: Application) : AndroidViewModel(applicatio
                         return
                     }
 
-                    if (exception.errorCode == PlaybackException.ERROR_CODE_DECODER_INIT_FAILED) {
+                    if (exception.errorCode == PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED ||
+                        exception.errorCode == PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED
+                    ) {
+                        if (audioChannelMode != AudioChannelMode.STEREO) {
+                            updateAudioChannelMode(AudioChannelMode.STEREO)
+                            error = null
+                            if (curPos > 0) p.seekTo(curPos)
+                            p.prepare()
+                            p.play()
+                            return
+                        }
+                    }
+
+                    if (exception.errorCode == PlaybackException.ERROR_CODE_DECODER_INIT_FAILED ||
+                        exception.errorCode == PlaybackException.ERROR_CODE_DECODING_FAILED
+                    ) {
+                        if (!preferSoftwareFallback) {
+                            preferSoftwareFallback = true
+                            val resumePos = curPos.coerceAtLeast(0L)
+                            release()
+                            suspendedPosition = resumePos
+                            prepare(autoplay = true)
+                            return
+                        }
                         p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
                             .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
                             .build()
@@ -1349,7 +1522,7 @@ class PlaybackController(application: Application) : AndroidViewModel(applicatio
             val mediaItem = RexPlaybackEngine.createMediaItem(v, externalSubtitles)
 
             applySavedTrackLanguages(p)
-            p.setMediaItem(mediaItem)
+            p.setMediaSource(buildMergedMediaSource(source, mediaItem))
             p.prepare()
             if (nightModeVoiceBoost) applyNightMode()
             applySpatialAudio()
@@ -1516,7 +1689,10 @@ class PlaybackController(application: Application) : AndroidViewModel(applicatio
                             language = langDisplay,
                             codec = formatAudioCodec(mime),
                             channels = formatChannelLayout(f.channelCount),
-                            isSelected = group.isTrackSelected(t)
+                            isSelected = group.isTrackSelected(t),
+                            bitrate = f.bitrate,
+                            sampleRate = f.sampleRate,
+                            isDefault = (f.selectionFlags and C.SELECTION_FLAG_DEFAULT) != 0
                         )
                     }
                     C.TRACK_TYPE_TEXT -> {

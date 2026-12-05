@@ -1,3 +1,25 @@
+# Jadzumi v3.8.0 - REX-Grade Audio Channel Pipeline, Option 2A Cinema Playback UI & Stability Overhaul
+
+A ground-up audio pipeline, stability, and Now Playing HUD overhaul introducing real ITU-R PCM channel downmixing via `ChannelMixingAudioProcessor`, external audio track loading (`MergingMediaSource`), a clean REX-style Audio Channels sheet, automatic decoder & audio sink fallbacks, balanced cinema buffering, and the borderless **Option 2A** Cinema Playback UI.
+
+### 1. Real PCM Audio Channel Pipeline (`Stereo` Default + Dolby Atmos Compatibility)
+- `ChannelMixingAudioProcessor` Integration: Wired real ITU-R BS.775 5.1/7.1 -> 2.0 Stereo, Mono, and Reversed Stereo PCM mixing matrices directly into `NextRenderersFactory.buildAudioSink()` so multichannel cinema tracks retain full dialogue clarity and volume.
+- 5 Clean Audio Channel Modes: Replaced legacy modes with `Auto`, `Auto Safe`, `Mono`, `Stereo` (default), and `Reversed Stereo`, eliminating conflicts with Android system Dolby Atmos.
+
+### 2. REX-Style Audio Track Sheet & External Audio Loading
+- External Audio Tracks (`MergingMediaSource`): Added `+ Add external audio tracks` in the player Audio sheet to load external `.mka`, `.ac3`, `.eac3`, `.aac`, `.mp3`, `.flac`, or `.dts` files live during playback.
+- Rich Track Cards & Channel Pills: Displays track index, label, codec, channel layout, bitrate, sample rate, and `Default` tags alongside the 5-pill `Audio channels` selector.
+
+### 3. Option 2A Cinema Playback UI
+- Borderless 3-Zone Bottom Controls: Clean unobstructed video canvas with `Lock`, `Audio`, and `Speed` on the left, `-10s` / Lavender Squircle `Play/Pause` / `+10s` in the center, and `Subtitles` + `Aspect` on the right.
+- Bottom-Anchored Wavy Expressive Scrubber: Full-width wavy progress track with elapsed/total timecodes and a tertiary rose vertical pill thumb.
+
+### 4. Ground-Up Playback Stability
+- Balanced `DefaultLoadControl`: Tuned buffering (`15s` min / `50s` max / `1.5s` playback / `3s` rebuffer) to eliminate 4K MKV and network stream micro-stutters.
+- Automatic `AudioSink` & FFmpeg Decoder Fallback: Automatically falls back to `Stereo` PCM on audio sink configuration failures and retries with NextLib/FFmpeg software decoding from the exact position on hardware decoder errors.
+
+---
+
 # Jadzumi v3.7.1 - Now Playing M3 Expressive Deck, Wavy Continue Watching & Tablet Split-Pill Alignment
 
 A precision parity pass aligning the Now Playing playback HUD, Continue Watching cards, and Tablet Movie Details controls with the locked Prototype B Material 3 Expressive design.

@@ -1106,114 +1106,25 @@ private fun formatCompactSubtitlePill(track: SubtitleTrackInfo?): String {
 
                         }
 
-                        // PANEL 1: CENTRAL MINIMALIST GHOST SEEK & PLAY/PAUSE (Style C - Borderless Vector Minimalism)
-                        Row(
-                            modifier = Modifier.align(Alignment.Center),
-                            horizontalArrangement = Arrangement.spacedBy(24.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            // Ghost Rewind: â†º 10s
+                        // Center stays clean & unobstructed (frame-step only when paused)
+                        if (!playback.playing) {
                             Row(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .clickable(enabled = playback.seekable) {
-                                        val stepSec = playback.seekIncrementSeconds
-                                        playback.skip(-seekDeltaMs)
-                                        seekBackAccumulator += stepSec
-                                        seekGestureIsForward = false
-                                        seekGestureDeltaText = "âˆ’${seekBackAccumulator}s"
-                                        seekGestureProgress = (playback.position.toFloat() / effectiveDuration.coerceAtLeast(1L)).coerceIn(0f, 1f)
-                                        seekBackJob?.cancel()
-                                        seekBackJob = coroutineScope.launch {
-                                            delay(950)
-                                            seekBackAccumulator = 0
-                                        }
-                                        interaction++
-                                    }
-                                    .touchMotion()
-                                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                modifier = Modifier.align(Alignment.Center),
+                                horizontalArrangement = Arrangement.spacedBy(24.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Rounded.Replay, contentDescription = "Rewind", tint = Color.White.copy(alpha = 0.90f), modifier = Modifier.size(20.dp))
-                                Text("${playback.seekIncrementSeconds}s", color = Color.White.copy(alpha = 0.90f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            }
-
-                            // Step Backward (Active when paused)
-                            if (!playback.playing) {
                                 IconButton(
                                     onClick = { playback.stepFrameBackward(); message = "Frame Step -1"; interaction++ },
-                                    modifier = Modifier.size(36.dp).touchMotion()
+                                    modifier = Modifier.size(40.dp).background(Color.Black.copy(alpha = 0.45f), CircleShape).touchMotion()
                                 ) {
-                                    Icon(Icons.Rounded.SkipPrevious, "Step Backward", tint = Color.White.copy(alpha = 0.80f), modifier = Modifier.size(20.dp))
+                                    Icon(Icons.Rounded.SkipPrevious, "Step Backward", tint = Color.White, modifier = Modifier.size(20.dp))
                                 }
-                            }
-
-                            // Style C Minimalist Outline Play/Pause Centerpiece (50dp, Circular Ripple & Clipped Outline)
-                            Surface(
-                                onClick = { playback.toggle(); interaction++ },
-                                shape = CircleShape,
-                                color = Color.White.copy(alpha = 0.14f),
-                                border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.50f)),
-                                modifier = Modifier
-                                    .size(50.dp)
-                                    .touchMotion()
-                                    .semantics { contentDescription = if (playback.playRequested) "Pause" else "Play" }
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    AnimatedContent(
-                                        targetState = playback.playRequested,
-                                        transitionSpec = {
-                                            (fadeIn(tween(140)) + scaleIn(spring(dampingRatio = 0.65f, stiffness = 500f), initialScale = 0.72f))
-                                                .togetherWith(fadeOut(tween(110)) + scaleOut(targetScale = 0.72f))
-                                        },
-                                        label = "playPauseIcon"
-                                    ) { isPlaying ->
-                                        Icon(
-                                            imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                            contentDescription = if (isPlaying) "Pause" else "Play",
-                                            tint = Color.White,
-                                            modifier = Modifier.size(26.dp)
-                                        )
-                                    }
-                                }
-                            }
-
-                            // Step Forward (Active when paused)
-                            if (!playback.playing) {
                                 IconButton(
                                     onClick = { playback.stepFrameForward(); message = "Frame Step +1"; interaction++ },
-                                    modifier = Modifier.size(36.dp).touchMotion()
+                                    modifier = Modifier.size(40.dp).background(Color.Black.copy(alpha = 0.45f), CircleShape).touchMotion()
                                 ) {
-                                    Icon(Icons.Rounded.SkipNext, "Step Forward", tint = Color.White.copy(alpha = 0.80f), modifier = Modifier.size(20.dp))
+                                    Icon(Icons.Rounded.SkipNext, "Step Forward", tint = Color.White, modifier = Modifier.size(20.dp))
                                 }
-                            }
-
-                            // Ghost Forward: 10s â†»
-                            Row(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .clickable(enabled = playback.seekable) {
-                                        val stepSec = playback.seekIncrementSeconds
-                                        playback.skip(seekDeltaMs)
-                                        seekFwdAccumulator += stepSec
-                                        seekGestureIsForward = true
-                                        seekGestureDeltaText = "+${seekFwdAccumulator}s"
-                                        seekGestureProgress = (playback.position.toFloat() / effectiveDuration.coerceAtLeast(1L)).coerceIn(0f, 1f)
-                                        seekFwdJob?.cancel()
-                                        seekFwdJob = coroutineScope.launch {
-                                            delay(950)
-                                            seekFwdAccumulator = 0
-                                        }
-                                        interaction++
-                                    }
-                                    .touchMotion()
-                                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Text("${playback.seekIncrementSeconds}s", color = Color.White.copy(alpha = 0.90f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                Icon(Icons.Rounded.Forward10, contentDescription = "Forward", tint = Color.White.copy(alpha = 0.90f), modifier = Modifier.size(20.dp))
                             }
                         }
 
@@ -1268,246 +1179,117 @@ private fun formatCompactSubtitlePill(track: SubtitleTrackInfo?): String {
                             val totalSec = (playback.duration / 1000).coerceAtLeast(0)
                             val pct = ((playback.position.toFloat() / effectiveDuration.coerceAtLeast(1L)) * 100).toInt().coerceIn(0, 100)
 
-                            // Approach B: Integrated Unified Bottom Deck (Timeline Scrubber + Integrated Controls)
-                            val audioTrack = playback.audioTracks.firstOrNull { it.isSelected }
-                            val audioText = formatCompactAudioPill(audioTrack)
+                            // Option 2A: Borderless 3-Zone Bottom Controls + Bottom-Anchored Wavy Scrubber
                             val subTrack = playback.subtitleTracks.firstOrNull { it.isSelected }
-                            val subText = formatCompactSubtitlePill(subTrack)
                             val isZoomMode = playback.aspectMode == AspectRatioMode.ZOOM
 
-                            Surface(
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 4.dp),
-                                shape = RoundedCornerShape(22.dp),
-                                color = SpatialGlass.pillBg(isAmoled),
-                                border = SpatialGlass.pillBorder(0.75.dp),
-                                shadowElevation = 0.dp
+                                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                // Variable Micro-Scrubbing Velocity Badge
+                                AnimatedVisibility(
+                                    visible = microScrubLabel != null,
+                                    enter = fadeIn(tween(140)) + slideInVertically(tween(140)) { it / 2 },
+                                    exit = fadeOut(tween(100)) + slideOutVertically(tween(100)) { it / 2 },
+                                    modifier = Modifier.align(Alignment.CenterHorizontally)
                                 ) {
-                                    // Variable Micro-Scrubbing Velocity Badge
-                                    AnimatedVisibility(
-                                        visible = microScrubLabel != null,
-                                        enter = fadeIn(tween(140)) + slideInVertically(tween(140)) { it / 2 },
-                                        exit = fadeOut(tween(100)) + slideOutVertically(tween(100)) { it / 2 },
-                                        modifier = Modifier.align(Alignment.CenterHorizontally)
+                                    Surface(
+                                        shape = RoundedCornerShape(999.dp),
+                                        color = Color(0xF21E1A29),
+                                        border = BorderStroke(1.dp, LavenderAccent.copy(alpha = 0.5f))
                                     ) {
-                                        Surface(
-                                            shape = RoundedCornerShape(999.dp),
-                                            color = Color(0xF21E1A29),
-                                            border = BorderStroke(1.dp, LavenderAccent.copy(alpha = 0.5f))
+                                        Text(
+                                            text = microScrubLabel ?: "",
+                                            color = LavenderAccent,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 11.sp,
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                }
+
+                                // Row 1: Option 2A Borderless 3-Zone Controls (Left Utilities | Center Lavender Squircle Play | Right Tools)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    // Left Utility Icons
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        IconButton(
+                                            onClick = { playback.locked = true; interaction++ },
+                                            modifier = Modifier.size(38.dp).touchMotion(0.92f)
+                                        ) {
+                                            Icon(Icons.Rounded.Lock, "Lock", tint = playerContentColor, modifier = Modifier.size(19.dp))
+                                        }
+                                        IconButton(
+                                            onClick = {
+                                                quickMenuSection = if (quickMenuSection == "audio") null else "audio"
+                                                interaction++
+                                            },
+                                            modifier = Modifier.size(38.dp).touchMotion(0.92f)
+                                        ) {
+                                            Icon(Icons.Rounded.GraphicEq, "Audio & Channels", tint = Color(0xFFC4ADFF), modifier = Modifier.size(20.dp))
+                                        }
+                                        Box(
+                                            modifier = Modifier
+                                                .height(32.dp)
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(if (playback.speed != 1.0f) Color(0xFFC4ADFF).copy(alpha = 0.20f) else Color.White.copy(alpha = 0.08f))
+                                                .touchMotion(0.94f)
+                                                .clickable {
+                                                    val next = when (playback.speed) {
+                                                        1.0f -> 1.25f
+                                                        1.25f -> 1.5f
+                                                        1.5f -> 2.0f
+                                                        else -> 1.0f
+                                                    }
+                                                    playback.changeSpeed(next)
+                                                    message = "${next}x Speed"
+                                                    interaction++
+                                                }
+                                                .padding(horizontal = 9.dp),
+                                            contentAlignment = Alignment.Center
                                         ) {
                                             Text(
-                                                text = microScrubLabel ?: "",
-                                                color = LavenderAccent,
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 11.sp,
-                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                                                "${playback.speed}x",
+                                                color = if (playback.speed != 1.0f) Color(0xFFC4ADFF) else playerContentColor,
+                                                fontSize = 11.5.sp,
+                                                fontWeight = FontWeight.Bold
                                             )
                                         }
                                     }
 
-                                    // Row 1: Timeline Scrubber with Timecodes
+                                    // Center Transport: -10s | Lavender Squircle Play/Pause | +10s
                                     Row(
-                                        modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(
-                                            compactTimecode(elapsedSec),
-                                            color = TimelineAccent,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
-                                        )
-                                        Box(modifier = Modifier.weight(1f)) {
-                                            CinemaTimelineBar(
-                                                fraction = currentFraction,
-                                                bufferedFraction = bufferedFraction,
-                                                isScrubbing = scrub != null,
-                                                enabled = playback.seekable && playback.duration > 0,
-                                                chapters = playback.chapters,
-                                                onScrub = { scrub = it; interaction++ },
-                                                onScrubRateChange = { microScrubLabel = it },
-                                                onScrubFinished = {
-                                                    scrub?.let { playback.seekTo((it * playback.duration).toLong()) }
-                                                    scrub = null
-                                                    microScrubLabel = null
+                                        IconButton(
+                                            onClick = {
+                                                if (playback.seekable) {
+                                                    playback.skip(-seekDeltaMs)
+                                                    interaction++
                                                 }
-                                            )
-                                        }
-                                        val remainingSec = (totalSec - elapsedSec).coerceAtLeast(0)
-                                        Text(
-                                            "${compactTimecode(totalSec)} (-${compactTimecode(remainingSec)})",
-                                            color = playerSubtextColor,
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Medium,
-                                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
-                                        )
-                                    }
-
-                                    // Hairline Divider
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(0.75.dp)
-                                            .background(Color.White.copy(alpha = 0.10f))
-                                    )
-
-                                    // Row 2: M3 Expressive Pill Control Dock + Detached Lavender Squircle Play/Pause
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Surface(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .height(50.dp),
-                                            shape = RoundedCornerShape(25.dp),
-                                            color = Color.White.copy(alpha = 0.08f)
+                                            },
+                                            modifier = Modifier.size(38.dp).touchMotion(0.92f)
                                         ) {
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxSize()
-                                                    .padding(horizontal = 8.dp),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                // Subtitles Pill Chip
-                                                Row(
-                                                    modifier = Modifier
-                                                        .height(34.dp)
-                                                        .clip(RoundedCornerShape(999.dp))
-                                                        .background(if (subTrack != null) Color(0xFFC4ADFF).copy(alpha = 0.18f) else Color.Transparent)
-                                                        .touchMotion(0.95f)
-                                                        .clickable {
-                                                            quickMenuSection = if (quickMenuSection == "subs") null else "subs"
-                                                            interaction++
-                                                        }
-                                                        .padding(horizontal = 9.dp),
-                                                    verticalAlignment = Alignment.CenterVertically
-                                                ) {
-                                                    Icon(
-                                                        Icons.Rounded.ClosedCaption,
-                                                        null,
-                                                        Modifier.size(16.dp),
-                                                        tint = if (subTrack != null) Color(0xFFC4ADFF) else playerContentColor
-                                                    )
-                                                    Spacer(Modifier.width(4.dp))
-                                                    Text(
-                                                        subText,
-                                                        color = if (subTrack != null) Color(0xFFC4ADFF) else playerContentColor,
-                                                        fontSize = 11.5.sp,
-                                                        fontWeight = FontWeight.SemiBold,
-                                                        maxLines = 1
-                                                    )
-                                                }
-
-                                                // Audio Pill Chip
-                                                Row(
-                                                    modifier = Modifier
-                                                        .height(34.dp)
-                                                        .clip(RoundedCornerShape(999.dp))
-                                                        .touchMotion(0.95f)
-                                                        .clickable {
-                                                            quickMenuSection = if (quickMenuSection == "audio") null else "audio"
-                                                            interaction++
-                                                        }
-                                                        .padding(horizontal = 9.dp),
-                                                    verticalAlignment = Alignment.CenterVertically
-                                                ) {
-                                                    Icon(
-                                                        Icons.Rounded.GraphicEq,
-                                                        null,
-                                                        Modifier.size(16.dp),
-                                                        tint = Color(0xFFC4ADFF)
-                                                    )
-                                                    Spacer(Modifier.width(4.dp))
-                                                    Text(
-                                                        audioText,
-                                                        color = playerContentColor,
-                                                        fontSize = 11.5.sp,
-                                                        fontWeight = FontWeight.SemiBold,
-                                                        maxLines = 1
-                                                    )
-                                                }
-
-                                                // Speed Pill Chip
-                                                Box(
-                                                    modifier = Modifier
-                                                        .height(34.dp)
-                                                        .clip(RoundedCornerShape(999.dp))
-                                                        .background(if (playback.speed != 1.0f) Color(0xFFC4ADFF).copy(alpha = 0.18f) else Color.Transparent)
-                                                        .touchMotion(0.95f)
-                                                        .clickable {
-                                                            val next = when (playback.speed) {
-                                                                1.0f -> 1.25f
-                                                                1.25f -> 1.5f
-                                                                1.5f -> 2.0f
-                                                                else -> 1.0f
-                                                            }
-                                                            playback.changeSpeed(next)
-                                                            message = "${next}x Speed"
-                                                            interaction++
-                                                        }
-                                                        .padding(horizontal = 9.dp),
-                                                    contentAlignment = Alignment.Center
-                                                ) {
-                                                    Text(
-                                                        "${playback.speed}x",
-                                                        color = if (playback.speed != 1.0f) Color(0xFFC4ADFF) else playerContentColor,
-                                                        fontSize = 11.5.sp,
-                                                        fontWeight = FontWeight.Bold
-                                                    )
-                                                }
-
-                                                // Aspect Ratio Mode Chip
-                                                Row(
-                                                    modifier = Modifier
-                                                        .height(34.dp)
-                                                        .clip(RoundedCornerShape(999.dp))
-                                                        .background(if (isZoomMode) Color(0xFFC4ADFF).copy(alpha = 0.18f) else Color.Transparent)
-                                                        .touchMotion(0.95f)
-                                                        .clickable {
-                                                            val next = if (isZoomMode) AspectRatioMode.FIT else AspectRatioMode.ZOOM
-                                                            playback.setAspectRatioMode(next)
-                                                            message = if (next == AspectRatioMode.ZOOM) "Crop / Fill (Zoom)" else "Fit (Original)"
-                                                            interaction++
-                                                        }
-                                                        .padding(horizontal = 8.dp),
-                                                    verticalAlignment = Alignment.CenterVertically
-                                                ) {
-                                                    Icon(
-                                                        Icons.Rounded.AspectRatio,
-                                                        null,
-                                                        Modifier.size(15.dp),
-                                                        tint = if (isZoomMode) Color(0xFFC4ADFF) else playerContentColor
-                                                    )
-                                                    Spacer(Modifier.width(4.dp))
-                                                    Text(
-                                                        if (isZoomMode) "Zoom" else "Fit",
-                                                        color = if (isZoomMode) Color(0xFFC4ADFF) else playerContentColor,
-                                                        fontSize = 11.5.sp,
-                                                        fontWeight = FontWeight.SemiBold
-                                                    )
-                                                }
-                                            }
+                                            Icon(Icons.Rounded.Replay10, "Rewind", tint = Color.White, modifier = Modifier.size(22.dp))
                                         }
 
-                                        // Detached Lavender Squircle Play/Pause Button (Locked Prototype B)
                                         Surface(
                                             onClick = { playback.toggle(); interaction++ },
-                                            shape = SquircleShape(18.dp),
+                                            shape = SquircleShape(15.dp),
                                             color = Color(0xFFC4ADFF),
                                             modifier = Modifier
-                                                .width(58.dp)
-                                                .height(50.dp)
+                                                .width(50.dp)
+                                                .height(42.dp)
                                                 .touchMotion(0.92f)
                                                 .semantics { contentDescription = if (playback.playRequested) "Pause" else "Play" }
                                         ) {
@@ -1516,11 +1298,98 @@ private fun formatCompactSubtitlePill(track: SubtitleTrackInfo?): String {
                                                     imageVector = if (playback.playRequested) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                                                     contentDescription = if (playback.playRequested) "Pause" else "Play",
                                                     tint = Color(0xFF200A59),
-                                                    modifier = Modifier.size(26.dp)
+                                                    modifier = Modifier.size(24.dp)
                                                 )
                                             }
                                         }
+
+                                        IconButton(
+                                            onClick = {
+                                                if (playback.seekable) {
+                                                    playback.skip(seekDeltaMs)
+                                                    interaction++
+                                                }
+                                            },
+                                            modifier = Modifier.size(38.dp).touchMotion(0.92f)
+                                        ) {
+                                            Icon(Icons.Rounded.Forward10, "Forward", tint = Color.White, modifier = Modifier.size(22.dp))
+                                        }
                                     }
+
+                                    // Right Tools: Subtitles, PiP, Aspect Fit/Zoom
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        IconButton(
+                                            onClick = {
+                                                quickMenuSection = if (quickMenuSection == "subs") null else "subs"
+                                                interaction++
+                                            },
+                                            modifier = Modifier.size(38.dp).touchMotion(0.92f)
+                                        ) {
+                                            Icon(
+                                                Icons.Rounded.ClosedCaption,
+                                                "Subtitles",
+                                                tint = if (subTrack != null) Color(0xFFC4ADFF) else playerContentColor,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = {
+                                                val next = if (isZoomMode) AspectRatioMode.FIT else AspectRatioMode.ZOOM
+                                                playback.setAspectRatioMode(next)
+                                                message = if (next == AspectRatioMode.ZOOM) "Crop / Fill (Zoom)" else "Fit (Original)"
+                                                interaction++
+                                            },
+                                            modifier = Modifier.size(38.dp).touchMotion(0.92f)
+                                        ) {
+                                            Icon(
+                                                Icons.Rounded.AspectRatio,
+                                                "Aspect Ratio",
+                                                tint = if (isZoomMode) Color(0xFFC4ADFF) else playerContentColor,
+                                                modifier = Modifier.size(19.dp)
+                                            )
+                                        }
+                                    }
+                                }
+
+                                // Row 2: Bottom-Anchored Wavy Expressive Scrubber with Elapsed & Total Timecodes
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        compactTimecode(elapsedSec),
+                                        color = Color.White.copy(alpha = 0.92f),
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+                                    )
+                                    Box(modifier = Modifier.weight(1f)) {
+                                        CinemaTimelineBar(
+                                            fraction = currentFraction,
+                                            bufferedFraction = bufferedFraction,
+                                            isScrubbing = scrub != null,
+                                            enabled = playback.seekable && playback.duration > 0,
+                                            chapters = playback.chapters,
+                                            onScrub = { scrub = it; interaction++ },
+                                            onScrubRateChange = { microScrubLabel = it },
+                                            onScrubFinished = {
+                                                scrub?.let { playback.seekTo((it * playback.duration).toLong()) }
+                                                scrub = null
+                                                microScrubLabel = null
+                                            }
+                                        )
+                                    }
+                                    Text(
+                                        compactTimecode(totalSec),
+                                        color = Color.White.copy(alpha = 0.80f),
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+                                    )
                                 }
                             }
                         }
@@ -1966,10 +1835,13 @@ private fun formatCompactSubtitlePill(track: SubtitleTrackInfo?): String {
                         center = Offset(thumbX, yCenter)
                     )
                 }
-                drawCircle(
+                val thumbW = with(density) { 4.5.dp.toPx() }
+                val thumbH = with(density) { (r * 2.2f).coerceAtLeast(14.dp.toPx()) }
+                drawRoundRect(
                     color = Color(0xFFF6A8DF),
-                    radius = r,
-                    center = Offset(thumbX, yCenter)
+                    topLeft = Offset(thumbX - thumbW / 2f, yCenter - thumbH / 2f),
+                    size = Size(thumbW, thumbH),
+                    cornerRadius = CornerRadius(thumbW / 2f, thumbW / 2f)
                 )
             }
         }
@@ -2526,71 +2398,177 @@ private val LocalQuickMenuPalette = staticCompositionLocalOf {
                 }
 
                 "audio" -> {
-                    QuickSubMenuContainer(title = "Audio Studio & Stream Format", onBack = { onSelectSection("main") }) {
-                        val streamInfo = remember(
-                            playback.runtimeAudioFormat,
-                            playback.runtimeAudioDecoder,
-                            playback.audioTracks,
-                            playback.audioChannelMode,
-                            playback.nightModeVoiceBoost,
-                            playback.audioDelayMs
-                        ) { playback.inspectActiveAudioStream() }
+                    val externalAudioLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                        if (uri != null) {
+                            playback.addExternalAudioTrack(uri)
+                            onMessage("External audio track added")
+                        }
+                    }
 
-                        Text("Active Stream Telemetry", color = palette.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = palette.cardBg),
+                    QuickSubMenuContainer(title = "Audio & Channels", onBack = { onSelectSection("main") }) {
+                        // + Add external audio tracks
+                        Surface(
+                            onClick = { externalAudioLauncher.launch(arrayOf("audio/*", "application/ogg", "video/x-matroska")) },
+                            shape = SquircleShape(14.dp),
+                            color = palette.cardBg,
                             border = BorderStroke(1.dp, palette.cardBorder),
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 4.dp)
+                                .touchMotion(0.97f)
                         ) {
-                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                AudioTelemetryRow("Container", streamInfo.container)
-                                AudioTelemetryRow("Source Codec", streamInfo.sourceCodec)
-                                AudioTelemetryRow("Channels & Layout", streamInfo.sourceChannels)
-                                AudioTelemetryRow("Sample Rate", streamInfo.sourceSampleRate)
-                                AudioTelemetryRow("Source Bit Depth", streamInfo.sourceBitDepth)
-                                AudioTelemetryRow("Active Decoder", streamInfo.activeDecoder)
-                                AudioTelemetryRow("Decoder Engine", streamInfo.decoderEngine)
-                                AudioTelemetryRow("Player Audio Output", "${streamInfo.playerOutputChannels} · ${streamInfo.playerOutputSampleRate} · ${streamInfo.playerOutputEncoding}")
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(Icons.Rounded.Add, null, tint = palette.primaryText, modifier = Modifier.size(19.dp))
+                                Text(
+                                    "Add external audio tracks",
+                                    color = palette.primaryText,
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
 
-                                Spacer(Modifier.height(4.dp))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        Spacer(Modifier.height(6.dp))
+
+                        // Audio Tracks List with Rich Metadata Pills
+                        if (playback.audioTracks.isEmpty()) {
+                            Text(
+                                "No selectable audio tracks detected",
+                                color = palette.secondaryText,
+                                fontSize = 12.sp,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                            )
+                        } else {
+                            playback.audioTracks.forEachIndexed { idx, track ->
+                                val bitrateStr = if (track.bitrate > 0) "${track.bitrate / 1000}Kbps" else null
+                                val sampleRateStr = if (track.sampleRate > 0) {
+                                    if (track.sampleRate % 1000 == 0) "${track.sampleRate / 1000} kHz"
+                                    else "${String.format(java.util.Locale.US, "%.1f", track.sampleRate / 1000f)} kHz"
+                                } else null
+                                val summaryLine = buildString {
+                                    append("#${idx + 1}: ${track.label}")
+                                    if (track.codec.isNotBlank()) append(" / ${track.codec}")
+                                    if (track.channels.isNotBlank()) append(" ${track.channels}")
+                                    if (bitrateStr != null) append(" / $bitrateStr")
+                                    if (sampleRateStr != null) append(" / $sampleRateStr")
+                                }
+
+                                Surface(
+                                    onClick = {
+                                        playback.selectAudioTrack(track)
+                                        onMessage("Audio: ${track.label}")
+                                    },
+                                    shape = SquircleShape(16.dp),
+                                    color = if (track.isSelected) Color(0xFF232738) else palette.cardBg,
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (track.isSelected) LavenderAccent.copy(alpha = 0.65f) else palette.cardBorder
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 4.dp)
+                                        .touchMotion(0.98f)
                                 ) {
-                                    Text("Processing:", color = palette.secondaryText, fontSize = 11.sp)
-                                    streamInfo.activeProcessing.forEach { proc ->
-                                        Surface(
-                                            shape = RoundedCornerShape(6.dp),
-                                            color = palette.accent.copy(alpha = 0.16f),
-                                            border = BorderStroke(0.5.dp, palette.accent.copy(alpha = 0.35f))
-                                        ) {
-                                            Text(proc, color = palette.accent, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        RadioButton(
+                                            selected = track.isSelected,
+                                            onClick = null,
+                                            colors = RadioButtonDefaults.colors(selectedColor = LavenderAccent)
+                                        )
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Text(
+                                                text = summaryLine,
+                                                color = palette.primaryText,
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Row(
+                                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                                modifier = Modifier.horizontalScroll(rememberScrollState())
+                                            ) {
+                                                listOfNotNull(
+                                                    track.language.take(3).uppercase(java.util.Locale.ROOT).takeIf { it.isNotBlank() && it != "UNK" },
+                                                    track.codec.takeIf { it.isNotBlank() },
+                                                    track.channels.takeIf { it.isNotBlank() },
+                                                    if (track.isDefault) "Default" else null
+                                                ).forEach { tag ->
+                                                    Surface(
+                                                        shape = RoundedCornerShape(6.dp),
+                                                        color = LavenderAccent.copy(alpha = 0.16f)
+                                                    ) {
+                                                        Text(
+                                                            tag,
+                                                            color = LavenderAccent,
+                                                            fontSize = 10.sp,
+                                                            fontWeight = FontWeight.Bold,
+                                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                                        )
+                                                    }
+                                                }
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
 
-                        HorizontalDivider(Modifier.padding(vertical = 10.dp), color = palette.divider)
+                        Spacer(Modifier.height(8.dp))
 
-                        Text("Channel Processing Mode", color = palette.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-                        AudioChannelMode.entries.forEach { mode ->
-                            QuickOptionItem(
-                                label = mode.title,
-                                selected = playback.audioChannelMode == mode,
-                                onClick = {
-                                    playback.updateAudioChannelMode(mode)
-                                    onMessage("Channel Mode: ${mode.title}")
+                        // Audio Channels 5-Pill Bar (Auto, Auto Safe, Mono, Stereo, Reversed Stereo)
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = palette.cardBg),
+                            border = BorderStroke(1.dp, palette.cardBorder),
+                            shape = SquircleShape(16.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp)
+                        ) {
+                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text("Audio channels", color = palette.primaryText, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                @OptIn(ExperimentalLayoutApi::class)
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    AudioChannelMode.entries.forEach { mode ->
+                                        val selected = playback.audioChannelMode == mode
+                                        Surface(
+                                            onClick = {
+                                                playback.updateAudioChannelMode(mode)
+                                                onMessage("Audio channels: ${mode.title}")
+                                            },
+                                            shape = RoundedCornerShape(12.dp),
+                                            color = if (selected) Color(0xFF35394F) else Color(0xFF252631),
+                                            border = BorderStroke(
+                                                1.dp,
+                                                if (selected) LavenderAccent else Color.White.copy(alpha = 0.08f)
+                                            ),
+                                            modifier = Modifier.touchMotion(0.95f)
+                                        ) {
+                                            Text(
+                                                mode.title,
+                                                color = if (selected) Color(0xFFEEF1FF) else palette.secondaryText,
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                                            )
+                                        }
+                                    }
                                 }
-                            )
-                            Text(
-                                mode.description,
-                                color = palette.secondaryText,
-                                fontSize = 11.sp,
-                                modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 6.dp)
-                            )
+                                Text(
+                                    playback.audioChannelMode.description,
+                                    color = palette.secondaryText,
+                                    fontSize = 11.sp
+                                )
+                            }
                         }
 
                         HorizontalDivider(Modifier.padding(vertical = 10.dp), color = palette.divider)
