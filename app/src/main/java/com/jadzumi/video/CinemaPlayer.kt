@@ -1359,123 +1359,164 @@ private fun formatCompactSubtitlePill(track: SubtitleTrackInfo?): String {
                                             .background(Color.White.copy(alpha = 0.10f))
                                     )
 
-                                    // Row 2: Stream Action Controls (Subtitles, Audio, Speed, Aspect Mode)
+                                    // Row 2: M3 Expressive Pill Control Dock + Detached Lavender Squircle Play/Pause
                                     Row(
-                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                            // Subtitles Pill Chip
+                                        Surface(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(50.dp),
+                                            shape = RoundedCornerShape(25.dp),
+                                            color = Color.White.copy(alpha = 0.08f)
+                                        ) {
                                             Row(
                                                 modifier = Modifier
-                                                    .height(30.dp)
-                                                    .clip(RoundedCornerShape(999.dp))
-                                                    .background(if (subTrack != null) Color(0xFFD0BCFF).copy(alpha = 0.15f) else Color.White.copy(alpha = 0.06f))
-                                                    .clickable {
-                                                        quickMenuSection = if (quickMenuSection == "subs") null else "subs"
-                                                        interaction++
-                                                    }
-                                                    .padding(horizontal = 9.dp),
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Icon(
-                                                    Icons.Rounded.ClosedCaption,
-                                                    null,
-                                                    Modifier.size(14.dp),
-                                                    tint = if (subTrack != null) Color(0xFFD0BCFF) else playerContentColor
-                                                )
-                                                Spacer(Modifier.width(4.dp))
-                                                Text(
-                                                    subText,
-                                                    color = if (subTrack != null) Color(0xFFD0BCFF) else playerContentColor,
-                                                    fontSize = 11.5.sp,
-                                                    fontWeight = FontWeight.SemiBold
-                                                )
-                                            }
-
-                                            // Audio Pill Chip
-                                            Row(
-                                                modifier = Modifier
-                                                    .height(30.dp)
-                                                    .clip(RoundedCornerShape(999.dp))
-                                                    .background(Color.White.copy(alpha = 0.06f))
-                                                    .clickable {
-                                                        quickMenuSection = if (quickMenuSection == "audio") null else "audio"
-                                                        interaction++
-                                                    }
-                                                    .padding(horizontal = 9.dp),
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Icon(
-                                                    Icons.Rounded.GraphicEq,
-                                                    null,
-                                                    Modifier.size(14.dp),
-                                                    tint = TimelineAccent
-                                                )
-                                                Spacer(Modifier.width(4.dp))
-                                                Text(
-                                                    audioText,
-                                                    color = playerContentColor,
-                                                    fontSize = 11.5.sp,
-                                                    fontWeight = FontWeight.SemiBold
-                                                )
-                                            }
-
-                                            // Speed Pill Chip
-                                            Box(
-                                                modifier = Modifier
-                                                    .height(30.dp)
-                                                    .clip(RoundedCornerShape(999.dp))
-                                                    .background(if (playback.speed != 1.0f) Color(0xFFD0BCFF).copy(alpha = 0.15f) else Color.White.copy(alpha = 0.06f))
-                                                    .clickable {
-                                                        val next = when (playback.speed) {
-                                                            1.0f -> 1.25f
-                                                            1.25f -> 1.5f
-                                                            2.0f -> 1.0f
-                                                            else -> 1.0f
-                                                        }
-                                                        playback.changeSpeed(next)
-                                                        message = "${next}x Speed"
-                                                        interaction++
-                                                    }
-                                                    .padding(horizontal = 9.dp),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Text(
-                                                    "${playback.speed}x",
-                                                    color = if (playback.speed != 1.0f) Color(0xFFD0BCFF) else playerContentColor,
-                                                    fontSize = 11.5.sp,
-                                                    fontWeight = FontWeight.Bold
-                                                )
-                                            }
-
-                                            // Aspect Ratio Mode Chip
-                                            Row(
-                                                modifier = Modifier
-                                                    .height(30.dp)
-                                                    .clip(RoundedCornerShape(999.dp))
-                                                    .background(if (isZoomMode) Color(0xFFD0BCFF).copy(alpha = 0.15f) else Color.White.copy(alpha = 0.06f))
-                                                    .clickable {
-                                                        val next = if (isZoomMode) AspectRatioMode.FIT else AspectRatioMode.ZOOM
-                                                        playback.setAspectRatioMode(next)
-                                                        message = if (next == AspectRatioMode.ZOOM) "Crop / Fill (Zoom)" else "Fit (Original)"
-                                                        interaction++
-                                                    }
+                                                    .fillMaxSize()
                                                     .padding(horizontal = 8.dp),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
+                                                // Subtitles Pill Chip
+                                                Row(
+                                                    modifier = Modifier
+                                                        .height(34.dp)
+                                                        .clip(RoundedCornerShape(999.dp))
+                                                        .background(if (subTrack != null) Color(0xFFC4ADFF).copy(alpha = 0.18f) else Color.Transparent)
+                                                        .touchMotion(0.95f)
+                                                        .clickable {
+                                                            quickMenuSection = if (quickMenuSection == "subs") null else "subs"
+                                                            interaction++
+                                                        }
+                                                        .padding(horizontal = 9.dp),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Icon(
+                                                        Icons.Rounded.ClosedCaption,
+                                                        null,
+                                                        Modifier.size(16.dp),
+                                                        tint = if (subTrack != null) Color(0xFFC4ADFF) else playerContentColor
+                                                    )
+                                                    Spacer(Modifier.width(4.dp))
+                                                    Text(
+                                                        subText,
+                                                        color = if (subTrack != null) Color(0xFFC4ADFF) else playerContentColor,
+                                                        fontSize = 11.5.sp,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        maxLines = 1
+                                                    )
+                                                }
+
+                                                // Audio Pill Chip
+                                                Row(
+                                                    modifier = Modifier
+                                                        .height(34.dp)
+                                                        .clip(RoundedCornerShape(999.dp))
+                                                        .touchMotion(0.95f)
+                                                        .clickable {
+                                                            quickMenuSection = if (quickMenuSection == "audio") null else "audio"
+                                                            interaction++
+                                                        }
+                                                        .padding(horizontal = 9.dp),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Icon(
+                                                        Icons.Rounded.GraphicEq,
+                                                        null,
+                                                        Modifier.size(16.dp),
+                                                        tint = Color(0xFFC4ADFF)
+                                                    )
+                                                    Spacer(Modifier.width(4.dp))
+                                                    Text(
+                                                        audioText,
+                                                        color = playerContentColor,
+                                                        fontSize = 11.5.sp,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        maxLines = 1
+                                                    )
+                                                }
+
+                                                // Speed Pill Chip
+                                                Box(
+                                                    modifier = Modifier
+                                                        .height(34.dp)
+                                                        .clip(RoundedCornerShape(999.dp))
+                                                        .background(if (playback.speed != 1.0f) Color(0xFFC4ADFF).copy(alpha = 0.18f) else Color.Transparent)
+                                                        .touchMotion(0.95f)
+                                                        .clickable {
+                                                            val next = when (playback.speed) {
+                                                                1.0f -> 1.25f
+                                                                1.25f -> 1.5f
+                                                                1.5f -> 2.0f
+                                                                else -> 1.0f
+                                                            }
+                                                            playback.changeSpeed(next)
+                                                            message = "${next}x Speed"
+                                                            interaction++
+                                                        }
+                                                        .padding(horizontal = 9.dp),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Text(
+                                                        "${playback.speed}x",
+                                                        color = if (playback.speed != 1.0f) Color(0xFFC4ADFF) else playerContentColor,
+                                                        fontSize = 11.5.sp,
+                                                        fontWeight = FontWeight.Bold
+                                                    )
+                                                }
+
+                                                // Aspect Ratio Mode Chip
+                                                Row(
+                                                    modifier = Modifier
+                                                        .height(34.dp)
+                                                        .clip(RoundedCornerShape(999.dp))
+                                                        .background(if (isZoomMode) Color(0xFFC4ADFF).copy(alpha = 0.18f) else Color.Transparent)
+                                                        .touchMotion(0.95f)
+                                                        .clickable {
+                                                            val next = if (isZoomMode) AspectRatioMode.FIT else AspectRatioMode.ZOOM
+                                                            playback.setAspectRatioMode(next)
+                                                            message = if (next == AspectRatioMode.ZOOM) "Crop / Fill (Zoom)" else "Fit (Original)"
+                                                            interaction++
+                                                        }
+                                                        .padding(horizontal = 8.dp),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Icon(
+                                                        Icons.Rounded.AspectRatio,
+                                                        null,
+                                                        Modifier.size(15.dp),
+                                                        tint = if (isZoomMode) Color(0xFFC4ADFF) else playerContentColor
+                                                    )
+                                                    Spacer(Modifier.width(4.dp))
+                                                    Text(
+                                                        if (isZoomMode) "Zoom" else "Fit",
+                                                        color = if (isZoomMode) Color(0xFFC4ADFF) else playerContentColor,
+                                                        fontSize = 11.5.sp,
+                                                        fontWeight = FontWeight.SemiBold
+                                                    )
+                                                }
+                                            }
+                                        }
+
+                                        // Detached Lavender Squircle Play/Pause Button (Locked Prototype B)
+                                        Surface(
+                                            onClick = { playback.toggle(); interaction++ },
+                                            shape = SquircleShape(18.dp),
+                                            color = Color(0xFFC4ADFF),
+                                            modifier = Modifier
+                                                .width(58.dp)
+                                                .height(50.dp)
+                                                .touchMotion(0.92f)
+                                                .semantics { contentDescription = if (playback.playRequested) "Pause" else "Play" }
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
                                                 Icon(
-                                                    Icons.Rounded.AspectRatio,
-                                                    null,
-                                                    Modifier.size(13.5.dp),
-                                                    tint = if (isZoomMode) Color(0xFFD0BCFF) else playerContentColor
-                                                )
-                                                Spacer(Modifier.width(4.dp))
-                                                Text(
-                                                    if (isZoomMode) "Zoom" else "Fit",
-                                                    color = if (isZoomMode) Color(0xFFD0BCFF) else playerContentColor,
-                                                    fontSize = 11.5.sp,
-                                                    fontWeight = FontWeight.SemiBold
+                                                    imageVector = if (playback.playRequested) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                                    contentDescription = if (playback.playRequested) "Pause" else "Play",
+                                                    tint = Color(0xFF200A59),
+                                                    modifier = Modifier.size(26.dp)
                                                 )
                                             }
                                         }
@@ -1484,6 +1525,7 @@ private fun formatCompactSubtitlePill(track: SubtitleTrackInfo?): String {
                             }
                         }
                     }
+                }
 
                 // Unlock Button when Screen Locked (Spatial Glass Unlock Pill)
                 AnimatedVisibility(
@@ -1925,7 +1967,7 @@ private fun formatCompactSubtitlePill(track: SubtitleTrackInfo?): String {
                     )
                 }
                 drawCircle(
-                    color = Color.White,
+                    color = Color(0xFFF6A8DF),
                     radius = r,
                     center = Offset(thumbX, yCenter)
                 )

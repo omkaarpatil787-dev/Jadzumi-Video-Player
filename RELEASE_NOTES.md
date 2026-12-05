@@ -1,3 +1,17 @@
+# Jadzumi v3.7.1 - Now Playing M3 Expressive Deck, Wavy Continue Watching & Tablet Split-Pill Alignment
+
+A precision parity pass aligning the Now Playing playback HUD, Continue Watching cards, and Tablet Movie Details controls with the locked Prototype B Material 3 Expressive design.
+
+### 1. Now Playing Playback UI Overhaul (`CinemaPlayer`)
+- M3 Expressive Bottom Control Row: Replaced the legacy flat control row with a frosted pill control dock (`Subtitles`, `Audio`, `Speed`, `Fit/Zoom`) paired with a detached lavender squircle Play/Pause button (`#C4ADFF` / `#200A59`).
+- Tertiary Rose Scrubber Thumb: Updated the wavy expressive timeline thumb to the M3 Expressive tertiary rose accent (`#F6A8DF`).
+
+### 2. Continue Watching & Tablet Details Parity
+- Wavy Continue Watching Progress: Upgraded `CleanContinueWatchingCard` to tonal `SquircleShape(24dp)` containment with `WavyExpressiveProgressBar`.
+- Tablet Details Split-Pill CTA: Extended the M3 Expressive Split-Pill Play/Resume CTA and restart cap to Tablet layouts in `MovieDetailsPage`.
+
+---
+
 # Jadzumi v3.7.0 - Material 3 Expressive Overhaul, G2 Squircle Geometry & Universal Floating Dock
 
 A full visual and interaction overhaul uniting **Material 3 Expressive** design principles with **G1/G2 continuous-curvature geometry and motion**, featuring a universal floating dock for both Phone and Tablet, an uncluttered editorial header, organic Scallop HDR badges, Split-Pill playback CTAs, and an M3 Expressive wavy timeline scrubber.

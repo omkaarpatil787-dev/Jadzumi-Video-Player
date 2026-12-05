@@ -34,8 +34,8 @@ android {
         applicationId = "com.jadzumi.video"
         minSdk = 26
         targetSdk = 35
-        versionCode = 94
-        versionName = "3.7.0"
+        versionCode = 95
+        versionName = "3.7.1"
         ndk { abiFilters += "arm64-v8a" }
     }
 

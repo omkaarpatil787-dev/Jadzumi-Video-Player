@@ -1971,22 +1971,22 @@ fun CleanContinueWatchingCard(
         if (extractedCleanTitle.isNotBlank()) extractedCleanTitle else title
     }
 
+    val tonalBg = if (theme == "AMOLED") Color(0xFF121119) else MaterialTheme.colorScheme.surfaceContainerLow
     Surface(
         onClick = onClick,
         modifier = Modifier
-            .width(220.dp)
+            .width(236.dp)
             .touchMotion(),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialExpressive.cardBg(theme),
-        border = SpatialGlass.cardBorder(theme, 0.75.dp),
-        shadowElevation = MaterialExpressive.cardElevation(theme)
+        shape = SquircleShape(24.dp),
+        color = tonalBg,
+        shadowElevation = if (theme == "Light") 2.dp else 0.dp
     ) {
-        Column(Modifier.padding(horizontal = 10.dp, vertical = 10.dp)) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(
                 Modifier
                     .fillMaxWidth()
                     .aspectRatio(16f / 9f)
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(concentricSquircle(24.dp, 10.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             ) {
                 if (artworkUri != null) {
@@ -2056,14 +2056,14 @@ fun CleanContinueWatchingCard(
                     )
                 }
 
-                LinearProgressIndicator(
-                    progress = { progress },
+                WavyExpressiveProgressBar(
+                    progress = progress,
+                    activeColor = MaterialTheme.colorScheme.primary,
+                    trackColor = Color.White.copy(alpha = 0.28f),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(3.dp)
-                        .align(Alignment.BottomCenter),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = Color.Black.copy(alpha = 0.5f)
+                        .padding(horizontal = 4.dp)
+                        .align(Alignment.BottomCenter)
                 )
             }
 

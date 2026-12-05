@@ -321,30 +321,56 @@ fun MovieDetailsPage(
                                 )
                             }
 
-                            // Action Buttons: Symmetrical and beautifully aligned pill buttons
+                            // Action Buttons: M3 Expressive Split-Pill CTA + Tonal Squircle Icons
                             if (isTablet) {
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Button(
-                                        onClick = {
-                                            playback.open(video)
-                                            playback.fullscreen = true
-                                        },
-                                        modifier = Modifier.height(46.dp),
-                                        shape = CircleShape,
-                                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 0.dp),
-                                        colors = ButtonDefaults.buttonColors(containerColor = ctaContainerColor, contentColor = ctaContentColor)
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Icon(Icons.Rounded.PlayArrow, null, Modifier.size(20.dp), tint = ctaContentColor)
-                                        Spacer(Modifier.width(6.dp))
-                                        Text(
-                                            if (inProgress) "Resume from ${timecode(savedPos / 1000)}" else "Play Movie",
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 13.sp,
-                                            color = ctaContentColor
-                                        )
+                                        val hasCap = inProgress || isWatched
+                                        Button(
+                                            onClick = {
+                                                playback.open(video)
+                                                playback.fullscreen = true
+                                            },
+                                            modifier = Modifier.height(50.dp).touchMotion(0.97f),
+                                            shape = if (hasCap) {
+                                                RoundedCornerShape(topStart = 25.dp, bottomStart = 25.dp, topEnd = 8.dp, bottomEnd = 8.dp)
+                                            } else {
+                                                CircleShape
+                                            },
+                                            contentPadding = PaddingValues(horizontal = 22.dp, vertical = 0.dp),
+                                            colors = ButtonDefaults.buttonColors(containerColor = ctaContainerColor, contentColor = ctaContentColor)
+                                        ) {
+                                            Icon(Icons.Rounded.PlayArrow, null, Modifier.size(20.dp), tint = ctaContentColor)
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(
+                                                if (inProgress) "Resume • ${timecode(savedPos / 1000)}" else "Play Movie",
+                                                fontWeight = FontWeight.ExtraBold,
+                                                fontSize = 14.sp,
+                                                color = ctaContentColor
+                                            )
+                                        }
+
+                                        if (hasCap) {
+                                            Button(
+                                                onClick = {
+                                                    playback.markEpisodeWatched(video, false)
+                                                    playback.open(video)
+                                                    playback.fullscreen = true
+                                                },
+                                                modifier = Modifier.width(50.dp).height(50.dp).touchMotion(0.93f),
+                                                shape = RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp, topEnd = 25.dp, bottomEnd = 25.dp),
+                                                contentPadding = PaddingValues(0.dp),
+                                                colors = ButtonDefaults.buttonColors(containerColor = ctaContainerColor, contentColor = ctaContentColor)
+                                            ) {
+                                                Icon(Icons.Rounded.Replay, "From Beginning", Modifier.size(19.dp), tint = ctaContentColor)
+                                            }
+                                        }
                                     }
 
                                     if (inProgress || isWatched) {
